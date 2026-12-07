@@ -237,7 +237,7 @@ namespace DATN_StudentMangement.Controllers
         {
             var lhp = string.IsNullOrEmpty(id) ? null : db.LopHPs.Find(id);
             if (lhp == null) return HttpNotFound();
-            if (!CoQuyenVoiLop(lhp)) return new HttpStatusCodeResult(403, "Bạn không có quyền truy cập lớp này.");
+            if (!CoQuyenVoiLop(lhp)) return KhongCoQuyen("Bạn không có quyền truy cập lớp này.");
 
             ViewBag.LopHP = lhp;
             var query = db.ChiTietLopHPs.Include(c => c.Sinhvien).Where(k => k.MaLHP == id);
@@ -378,7 +378,7 @@ namespace DATN_StudentMangement.Controllers
             var lhp = form == null || string.IsNullOrEmpty(form.MaLHP) ? null : db.LopHPs.Find(form.MaLHP);
             if (lhp == null) return HttpNotFound();
             if (!LaGiangVien || lhp.MaGV != MaGVHienTai)
-                return new HttpStatusCodeResult(403, "Chỉ giảng viên phụ trách lớp mới được nhập điểm.");
+                return KhongCoQuyen("Chỉ giảng viên phụ trách lớp mới được nhập điểm.");
 
             if (!BangDiemHelper.ChoPhepSuaDiem(lhp))
             {
@@ -430,7 +430,7 @@ namespace DATN_StudentMangement.Controllers
             var lhp = string.IsNullOrEmpty(id) ? null : db.LopHPs.Find(id);
             if (lhp == null) return HttpNotFound();
             // Giảng viên chỉ được xuất bảng điểm lớp mình phụ trách (Trưởng khoa: các lớp thuộc khoa).
-            if (!CoTheXemLop(lhp)) return new HttpStatusCodeResult(403, "Bạn không có quyền xuất bảng điểm lớp này.");
+            if (!CoTheXemLop(lhp)) return KhongCoQuyen("Bạn không có quyền xuất bảng điểm lớp này.");
 
             var dsSinhVien = db.ChiTietLopHPs.Include(c => c.Sinhvien).Where(c => c.MaLHP == id).OrderBy(c => c.MaSV).ToList();
 
@@ -467,7 +467,7 @@ namespace DATN_StudentMangement.Controllers
             var lhp = string.IsNullOrEmpty(maLHP) ? null : db.LopHPs.Find(maLHP);
             if (lhp == null) return HttpNotFound();
             if (!LaGiangVien || lhp.MaGV != MaGVHienTai)
-                return new HttpStatusCodeResult(403, "Chỉ giảng viên phụ trách lớp mới được nhập điểm.");
+                return KhongCoQuyen("Chỉ giảng viên phụ trách lớp mới được nhập điểm.");
             if (!BangDiemHelper.ChoPhepSuaDiem(lhp))
             {
                 BaoLoi("Bảng điểm đang ở trạng thái \"" + TrangThaiBangDiem.ChuanHoa(lhp.TrangThaiBangDiem) + "\", không thể nhập điểm.");

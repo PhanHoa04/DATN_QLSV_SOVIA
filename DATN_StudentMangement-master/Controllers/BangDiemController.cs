@@ -84,7 +84,7 @@ namespace DATN_StudentMangement.Controllers
 
             string khoaTK = MaKhoaTruongKhoa;
             if (!PhanQuyenHelper.CoTheXemLop(lhp, QuyenHienTai, MaGVHienTai, khoaTK))
-                return new HttpStatusCodeResult(403, "Bạn không có quyền xem bảng điểm lớp này.");
+                return KhongCoQuyen("Bạn không có quyền xem bảng điểm lớp này.");
 
             var dsDiem = db.ChiTietLopHPs.Include(ct => ct.Sinhvien).Where(ct => ct.MaLHP == id).OrderBy(ct => ct.MaSV).ToList();
             var dsCoPhucKhao = new HashSet<string>(db.PhucKhaos
@@ -319,7 +319,7 @@ namespace DATN_StudentMangement.Controllers
             var lhp = string.IsNullOrEmpty(id) ? null : db.LopHPs.Find(id);
             if (lhp == null) return HttpNotFound();
             if (!PhanQuyenHelper.CoTheXemLop(lhp, QuyenHienTai, MaGVHienTai, MaKhoaTruongKhoa))
-                return new HttpStatusCodeResult(403, "Bạn không có quyền xem bảng điểm lớp này.");
+                return KhongCoQuyen("Bạn không có quyền xem bảng điểm lớp này.");
 
             var dsDiem = db.ChiTietLopHPs.Include(ct => ct.Sinhvien).Where(ct => ct.MaLHP == id).OrderBy(ct => ct.MaSV).ToList();
             int stt = 0;

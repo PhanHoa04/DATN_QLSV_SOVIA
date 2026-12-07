@@ -42,7 +42,7 @@ namespace DATN_StudentMangement.Controllers
         {
             var lop = db.LopHanhChinhs.Find(id);
             if (lop == null) return HttpNotFound();
-            if (lop.MaGVCoVan != MaGVHienTai) return new HttpStatusCodeResult(403, "Bạn không phải cố vấn học tập của lớp này.");
+            if (lop.MaGVCoVan != MaGVHienTai) return KhongCoQuyen("Bạn không phải cố vấn học tập của lớp này.");
 
             ViewBag.Loc = loc;
             ViewBag.QuayLai = Url.Action("Index");
@@ -54,7 +54,7 @@ namespace DATN_StudentMangement.Controllers
         {
             var lop = db.LopHanhChinhs.Find(id);
             if (lop == null) return HttpNotFound();
-            if (lop.MaGVCoVan != MaGVHienTai) return new HttpStatusCodeResult(403, "Bạn không phải cố vấn học tập của lớp này.");
+            if (lop.MaGVCoVan != MaGVHienTai) return KhongCoQuyen("Bạn không phải cố vấn học tập của lớp này.");
 
             var ct = HoSoHelper.TaoChiTietLop(db, lop, null, null, null);
             byte[] file = ExcelHelper.TaoFile(lop.MaLop, HoSoHelper.TieuDeExcelLop, HoSoHelper.DongExcelLop(ct));
@@ -69,7 +69,7 @@ namespace DATN_StudentMangement.Controllers
 
             bool laCoVan = !string.IsNullOrEmpty(sv.MaLop)
                            && db.LopHanhChinhs.Any(l => l.MaLop == sv.MaLop && l.MaGVCoVan == MaGVHienTai);
-            if (!laCoVan) return new HttpStatusCodeResult(403, "Sinh viên không thuộc lớp bạn cố vấn.");
+            if (!laCoVan) return KhongCoQuyen("Sinh viên không thuộc lớp bạn cố vấn.");
 
             ViewBag.QuayLai = Url.Action("Lop", new { id = sv.MaLop });
             return View("HoSoHocTap", HoSoHelper.TaoHoSo(db, sv));

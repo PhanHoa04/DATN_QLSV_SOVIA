@@ -17,6 +17,9 @@ namespace DATN_StudentMangement
             RouteConfig.RegisterRoutes(RouteTable.Routes);
             BundleConfig.RegisterBundles(BundleTable.Bundles);
 
+            // Đường dẫn có tên controller không tồn tại: hiện trang "Không tìm thấy trang" của hệ thống.
+            ControllerBuilder.Current.SetControllerFactory(new Helpers.SoviaControllerFactory());
+
             // Không gửi header X-AspNetMvc-Version (giảm lộ thông tin phiên bản).
             MvcHandler.DisableMvcResponseHeader = true;
 

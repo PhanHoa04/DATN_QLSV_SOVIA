@@ -124,6 +124,63 @@ namespace DATN_StudentMangement.Controllers
             TempData["Error"] = noiDung;
         }
 
+        /// <summary>
+        /// Từ chối thao tác (HTTP 403) kèm lý do, hiện bằng trang báo lỗi của hệ thống
+        /// (request AJAX nhận JSON) thay cho trang lỗi mặc định của IIS.
+        /// </summary>
+        protected TrangLoiResult KhongCoQuyen(string lyDo)
+        {
+            return new TrangLoiResult(403, lyDo);
+        }
+
+        /// <summary>
+        /// Đường dẫn không có trong hệ thống (gõ sai tên trang hoặc tên chức năng).
+        /// Đã đăng nhập: trang "Không tìm thấy trang" (404) trong khung giao diện chung.
+        /// Chưa đăng nhập: về trang đăng nhập như mọi trang khác; request AJAX nhận JSON 404.
+        /// </summary>
+        protected ActionResult KhongTimThayTrang()
+        {
+            bool daDangNhap = Session != null && !string.IsNullOrEmpty(QuyenHienTai);
+            if (!daDangNhap && !TrangLoiResult.LaRequestAjax(Request))
+            {
+                return RedirectToAction("DangNhap", "HeThong");
+            }
+            return new TrangLoiResult(404, "Trang bạn yêu cầu không có trong hệ thống. Hãy kiểm tra lại đường dẫn hoặc chọn chức năng trên menu.")
+            {
+                TieuDe = "Không tìm thấy trang"
+            };
+        }
+
+        /// <summary>
+        /// Có controller nhưng không có action khớp đường dẫn (kể cả mở bằng GET một action chỉ nhận POST):
+        /// hiện trang 404 của hệ thống thay cho trang lỗi tiếng Anh mặc định của ASP.NET.
+        /// </summary>
+        protected override void HandleUnknownAction(string actionName)
+        {
+            KhongTimThayTrang().ExecuteResult(ControllerContext);
+        }
+
+        /// <summary>HttpNotFound() của mọi controller cũng hiện bằng trang báo lỗi của hệ thống.</summary>
+        protected override HttpNotFoundResult HttpNotFound(string statusDescription)
+        {
+            return new KhongTimThayResult(statusDescription);
+        }
+
+        private sealed class KhongTimThayResult : HttpNotFoundResult
+        {
+            public KhongTimThayResult(string thongBao) : base(thongBao)
+            {
+            }
+
+            public override void ExecuteResult(ControllerContext context)
+            {
+                string thongBao = string.IsNullOrEmpty(StatusDescription)
+                    ? "Không tìm thấy dữ liệu bạn yêu cầu. Có thể dữ liệu đã bị xóa hoặc đường dẫn không đúng."
+                    : StatusDescription;
+                new TrangLoiResult(404, thongBao).ExecuteResult(context);
+            }
+        }
+
         protected override void Dispose(bool disposing)
         {
             if (disposing)

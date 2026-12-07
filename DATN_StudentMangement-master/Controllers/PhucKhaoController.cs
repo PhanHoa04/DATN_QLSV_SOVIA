@@ -156,7 +156,7 @@ namespace DATN_StudentMangement.Controllers
             if (pk == null) return HttpNotFound();
             var lhp = db.LopHPs.Find(pk.MaLHP);
             if (lhp == null || lhp.MaGV != MaGVHienTai)
-                return new HttpStatusCodeResult(403, "Bạn không dạy lớp học phần này.");
+                return KhongCoQuyen("Bạn không dạy lớp học phần này.");
             if (pk.TrangThai != TrangThaiPhucKhao.DaChuyenGV)
             {
                 BaoLoi("Đơn phúc khảo #" + id + " không ở trạng thái chờ giảng viên chấm.");

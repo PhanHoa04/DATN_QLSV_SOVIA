@@ -9,7 +9,7 @@ namespace DATN_StudentMangement.Filters
     /// <summary>
     /// Bộ lọc phân quyền dùng chung thay cho các đoạn kiểm tra Session lặp lại ở từng action.
     /// - Chưa đăng nhập: trang thường → chuyển về trang đăng nhập; request AJAX/JSON → HTTP 401.
-    /// - Đã đăng nhập nhưng sai quyền → HTTP 403.
+    /// - Đã đăng nhập nhưng sai quyền → HTTP 403, hiện bằng trang báo lỗi của hệ thống (<see cref="TrangLoiResult"/>).
     /// Không truyền quyền nào = chỉ yêu cầu đã đăng nhập.
     /// Ví dụ: [YeuCauQuyen(HangSo.Quyen.Admin)] hoặc [YeuCauQuyen(HangSo.Quyen.Admin, HangSo.Quyen.GiangVien)].
     /// </summary>
@@ -43,7 +43,7 @@ namespace DATN_StudentMangement.Filters
                 if (session != null) session.Clear();
                 if (LaRequestAjax(filterContext))
                 {
-                    filterContext.Result = new HttpStatusCodeResult(401, "Phiên đăng nhập đã hết hạn.");
+                    filterContext.Result = new TrangLoiResult(401, "Phiên đăng nhập đã hết hạn.");
                 }
                 else
                 {
@@ -58,7 +58,7 @@ namespace DATN_StudentMangement.Filters
             {
                 if (LaRequestAjax(filterContext))
                 {
-                    filterContext.Result = new HttpStatusCodeResult(403, "Bạn cần đổi mật khẩu trước khi tiếp tục.");
+                    filterContext.Result = new TrangLoiResult(403, "Bạn cần đổi mật khẩu trước khi tiếp tục.");
                 }
                 else
                 {
@@ -70,7 +70,7 @@ namespace DATN_StudentMangement.Filters
 
             if (_quyen.Length > 0 && !_quyen.Contains(quyen))
             {
-                filterContext.Result = new HttpStatusCodeResult(403, "Bạn không có quyền thực hiện chức năng này.");
+                filterContext.Result = new TrangLoiResult(403, "Bạn không có quyền thực hiện chức năng này.");
             }
         }
 

@@ -19,7 +19,7 @@ namespace DATN_StudentMangement.Controllers
         public ActionResult Index(string namHoc, string hocKi)
         {
             var khoa = KhoaCuaToi();
-            if (khoa == null) return new HttpStatusCodeResult(403, "Bạn không phải Trưởng khoa.");
+            if (khoa == null) return KhongCoQuyen("Bạn không phải Trưởng khoa.");
 
             ChonHocKy(ref namHoc, ref hocKi);
             string maKhoa = khoa.MaKhoa;
@@ -53,7 +53,7 @@ namespace DATN_StudentMangement.Controllers
         public ActionResult PhanCong(string namHoc, string hocKi)
         {
             var khoa = KhoaCuaToi();
-            if (khoa == null) return new HttpStatusCodeResult(403, "Bạn không phải Trưởng khoa.");
+            if (khoa == null) return KhongCoQuyen("Bạn không phải Trưởng khoa.");
 
             ChonHocKy(ref namHoc, ref hocKi);
             string maKhoa = khoa.MaKhoa;
@@ -104,12 +104,12 @@ namespace DATN_StudentMangement.Controllers
         public ActionResult LuuPhanCong(string maLHP, string maGV)
         {
             var khoa = KhoaCuaToi();
-            if (khoa == null) return new HttpStatusCodeResult(403, "Bạn không phải Trưởng khoa.");
+            if (khoa == null) return KhongCoQuyen("Bạn không phải Trưởng khoa.");
 
             var lhp = string.IsNullOrEmpty(maLHP) ? null : db.LopHPs.Find(maLHP);
             if (lhp == null) return HttpNotFound();
             if (PhanQuyenHelper.KhoaCuaLop(lhp) != khoa.MaKhoa)
-                return new HttpStatusCodeResult(403, "Lớp học phần không thuộc khoa bạn quản lý.");
+                return KhongCoQuyen("Lớp học phần không thuộc khoa bạn quản lý.");
 
             var quayLai = RedirectToAction("PhanCong", new { namHoc = lhp.NamHoc, hocKi = lhp.HocKi });
 

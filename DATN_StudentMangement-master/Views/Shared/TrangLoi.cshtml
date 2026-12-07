@@ -1,0 +1,35 @@
+﻿@using DATN_StudentMangement.Helpers
+@{
+    int maTrangThai = ViewBag.MaTrangThai is int ? (int)ViewBag.MaTrangThai : 400;
+    string tieuDe, bieuTuong;
+    switch (maTrangThai)
+    {
+        case 401: tieuDe = "Phiên đăng nhập đã hết hạn"; bieuTuong = "fa-clock"; break;
+        case 403: tieuDe = "Không có quyền truy cập"; bieuTuong = "fa-lock"; break;
+        case 404: tieuDe = "Không tìm thấy dữ liệu"; bieuTuong = "fa-magnifying-glass"; break;
+        default: tieuDe = "Không thực hiện được yêu cầu"; bieuTuong = "fa-circle-exclamation"; break;
+    }
+    string tieuDeRieng = ViewBag.TieuDe as string;
+    if (!string.IsNullOrEmpty(tieuDeRieng))
+    {
+        tieuDe = tieuDeRieng;
+    }
+    ViewBag.Title = tieuDe;
+    var trangChu = PhanQuyenHelper.TrangChu(Session == null ? null : Session[HangSo.SessionKey.Quyen] as string);
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7 col-xl-6">
+        <div class="card border-0 shadow-sm mt-4">
+            <div class="card-body p-4 p-md-5 text-center">
+                <div class="display-5 text-danger mb-3"><i class="fa-solid @bieuTuong"></i></div>
+                <h1 class="h4 mb-1">@tieuDe</h1>
+                <div class="text-muted small mb-3">Mã lỗi @maTrangThai</div>
+                <p class="mb-4">@ViewBag.ThongBao</p>
+                <a class="btn btn-primary" href="@Url.Action(trangChu.Action, trangChu.Controller)">
+                    <i class="fa-solid fa-house me-1"></i> Về trang chính
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

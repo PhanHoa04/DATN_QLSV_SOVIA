@@ -290,6 +290,7 @@
     <Content Include="Views\Web.config" />
     <Content Include="Views\_ViewStart.cshtml" />
     <Content Include="Views\Shared\Error.cshtml" />
+    <Content Include="Views\Shared\TrangLoi.cshtml" />
     <Content Include="Views\Shared\_Layout.cshtml" />
     <Content Include="Views\Shared\_ThongBao.cshtml" />
     <Content Include="Views\MonHoc\Index.cshtml" />
@@ -342,6 +343,7 @@
     <Compile Include="Controllers\CoVanController.cs" />
     <Compile Include="Controllers\CongSinhVienController.cs" />
     <Compile Include="Controllers\KhoaController.cs" />
+    <Compile Include="Controllers\LoiController.cs" />
     <Compile Include="Controllers\LopHanhChinhController.cs" />
     <Compile Include="Controllers\NhatKyController.cs" />
     <Compile Include="Controllers\PhucKhaoController.cs" />
@@ -355,6 +357,8 @@
     <Compile Include="Helpers\PhanQuyenHelper.cs" />
     <Compile Include="Helpers\PhucKhaoHelper.cs" />
     <Compile Include="Helpers\QuyCheHelper.cs" />
+    <Compile Include="Helpers\SoviaControllerFactory.cs" />
+    <Compile Include="Helpers\TrangLoiResult.cs" />
     <Compile Include="Helpers\TaiKhoanSinhVienHelper.cs" />
     <Compile Include="Models\Khoa.cs">
       <DependentUpon>SoviaModel.tt</DependentUpon>
