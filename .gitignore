@@ -27,3 +27,7 @@ package-lock.json
 # Temporary scripts
 TempGen.cs
 ~$*
+
+# Python
+__pycache__/
+*.pyc
