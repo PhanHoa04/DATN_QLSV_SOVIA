@@ -148,19 +148,29 @@ WHERE NOT EXISTS (SELECT 1 FROM dbo.LopHanhChinh x WHERE x.MaLop = l.MaLop)
 GROUP BY l.MaLop;
 GO
 
--- Cố vấn học tập (giảng viên cùng khoa)
+-- Cố vấn học tập (giảng viên cùng khoa). Trưởng khoa (GV03, GV08, GV10) không kiêm cố vấn.
+-- GV17, GV18, GV19, GV20 cố ý không làm cố vấn, để có tài khoản giảng viên chỉ có nhóm menu "Giảng dạy".
 UPDATE l SET l.MaGVCoVan = v.MaGV
 FROM dbo.LopHanhChinh l
 JOIN (VALUES
     ('KTPM19', 'GV01'), ('KTPM18', 'GV06'), ('KTPM17', 'GV11'), ('KTPM16', 'GV15'),
-    ('CNTT19', 'GV17'), ('CNTT18', 'GV08'), ('CNTT17', 'GV06'), ('CNTT16', 'GV11'),
+    ('CNTT19', 'GV15'), ('CNTT18', 'GV15'), ('CNTT17', 'GV06'), ('CNTT16', 'GV11'),
     ('KHMT19', 'GV05'), ('KHMT18', 'GV09'), ('KHMT17', 'GV12'), ('KHMT16', 'GV14'),
-    ('HTTT19', 'GV02'), ('HTTT18', 'GV19'), ('HTTT17', 'GV20'), ('HTTT16', 'GV03'),
-    ('MMTT19', 'GV04'), ('MMTT18', 'GV13'), ('MMTT17', 'GV18'), ('MMTT16', 'GV10'),
+    ('HTTT19', 'GV02'), ('HTTT18', 'GV14'), ('HTTT17', 'GV05'), ('HTTT16', 'GV02'),
+    ('MMTT19', 'GV04'), ('MMTT18', 'GV13'), ('MMTT17', 'GV07'), ('MMTT16', 'GV16'),
     ('ATTT19', 'GV07'), ('ATTT18', 'GV16'), ('ATTT17', 'GV04'), ('ATTT16', 'GV13')
 ) v(MaLop, MaGV) ON v.MaLop = l.MaLop
 WHERE l.MaGVCoVan IS NULL
   AND EXISTS (SELECT 1 FROM dbo.GiangVien gv WHERE gv.MaGV = v.MaGV);
+
+-- CSDL đã chạy bản v2 trước (khi đó Trưởng khoa và GV17 đến GV20 còn làm cố vấn): chuyển 7 lớp sang cố vấn mới.
+UPDATE l SET l.MaGVCoVan = v.MaGVMoi
+FROM dbo.LopHanhChinh l
+JOIN (VALUES
+    ('CNTT19', 'GV17', 'GV15'), ('HTTT18', 'GV19', 'GV14'), ('HTTT17', 'GV20', 'GV05'), ('MMTT17', 'GV18', 'GV07'),
+    ('CNTT18', 'GV08', 'GV15'), ('HTTT16', 'GV03', 'GV02'), ('MMTT16', 'GV10', 'GV16')
+) v(MaLop, MaGVCu, MaGVMoi) ON v.MaLop = l.MaLop AND l.MaGVCoVan = v.MaGVCu
+WHERE EXISTS (SELECT 1 FROM dbo.GiangVien gv WHERE gv.MaGV = v.MaGVMoi);
 GO
 
 -- Gắn sinh viên vào lớp hành chính theo khóa + ngành
@@ -276,10 +286,33 @@ IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_LopHP_SoBuo
     ALTER TABLE dbo.LopHP WITH CHECK ADD CONSTRAINT CK_LopHP_SoBuoiHoc CHECK (SoBuoiHoc IS NULL OR SoBuoiHoc > 0);
 GO
 
--- Lớp cũ đã khóa: coi như bảng điểm đã công bố (chỉ chạy một lần: NgayCongBo đang trống)
-UPDATE dbo.LopHP
-SET TrangThaiBangDiem = N'Đã công bố', NgayCongBo = GETDATE(), NguoiCongBo = N'pdt'
-WHERE TrangThai = N'Đã khóa' AND TrangThaiBangDiem = N'Đang nhập' AND NgayCongBo IS NULL;
+-- Lớp cũ đã khóa: coi như bảng điểm đã đi hết quy trình gửi duyệt, duyệt, công bố.
+-- Ngày tính từ ngày kết thúc học kỳ (giống HocKyHelper.NgayKetThuc): giảng viên gửi sau 7 ngày,
+-- Trưởng khoa của khoa quản lý môn duyệt sau 10 ngày, Phòng Đào tạo công bố sau 14 ngày.
+-- Vì vậy các lớp cũ đã hết hạn phúc khảo 15 ngày. Học kỳ chưa kết thúc đủ 15 ngày thì lấy ngày chạy script.
+-- Điều kiện thứ hai sửa lại ngày cho CSDL đã chạy bản v2 trước (bản đó ghi ngày công bố là lúc chạy script).
+UPDATE l
+SET TrangThaiBangDiem = N'Đã công bố',
+    NgayGui     = CASE WHEN d.KetThuc IS NULL THEN GETDATE() ELSE DATEADD(HOUR, 16, DATEADD(DAY, 7, d.KetThuc)) END,
+    NgayDuyet   = CASE WHEN d.KetThuc IS NULL THEN GETDATE() ELSE DATEADD(HOUR, 10, DATEADD(DAY, 10, d.KetThuc)) END,
+    NguoiDuyet  = d.MaTruongKhoa,
+    NgayCongBo  = CASE WHEN d.KetThuc IS NULL THEN GETDATE() ELSE DATEADD(MINUTE, 510, DATEADD(DAY, 14, d.KetThuc)) END,
+    NguoiCongBo = N'pdt'
+FROM dbo.LopHP l
+CROSS APPLY (
+    SELECT KetThuc = CASE WHEN x.KetThuc IS NOT NULL AND DATEADD(DAY, 15, x.KetThuc) < GETDATE() THEN x.KetThuc END,
+           MaTruongKhoa = (SELECT k.MaTruongKhoa FROM dbo.Monhoc m JOIN dbo.Khoa k ON k.MaKhoa = m.MaKhoa WHERE m.MaMH = l.MaMH)
+    FROM (SELECT KetThuc = CAST(CASE WHEN l.NamHoc LIKE '[12][0-9][0-9][0-9]-[12][0-9][0-9][0-9]' THEN
+              CASE l.HocKi
+                  WHEN N'Kỳ 1'    THEN DATEFROMPARTS(CAST(LEFT(l.NamHoc, 4) AS int), 12, 31)
+                  WHEN N'Kỳ Xuân' THEN EOMONTH(DATEFROMPARTS(CAST(RIGHT(l.NamHoc, 4) AS int), 2, 1))
+                  WHEN N'Kỳ 2'    THEN DATEFROMPARTS(CAST(RIGHT(l.NamHoc, 4) AS int), 6, 30)
+                  WHEN N'Kỳ Hè'   THEN DATEFROMPARTS(CAST(RIGHT(l.NamHoc, 4) AS int), 8, 31)
+              END END AS datetime)) x
+) d
+WHERE l.TrangThai = N'Đã khóa'
+  AND (   (l.TrangThaiBangDiem = N'Đang nhập' AND l.NgayCongBo IS NULL)
+       OR (l.TrangThaiBangDiem = N'Đã công bố' AND l.NgayGui IS NULL AND l.NgayDuyet IS NULL AND l.NguoiCongBo = N'pdt'));
 GO
 
 -- Số buổi học = 5 buổi cho mỗi tín chỉ (3 tín chỉ = 15 buổi), dùng để xét cấm thi theo tỷ lệ vắng
@@ -493,6 +526,35 @@ BEGIN
     ) v(MaLHP, MaSV, DiemTX1, DiemTX2, DiemThi, DiemTongKet, SoBuoiVang)
     WHERE EXISTS (SELECT 1 FROM dbo.LopHP l WHERE l.MaLHP = v.MaLHP)
       AND EXISTS (SELECT 1 FROM dbo.Sinhvien s WHERE s.MaSV = v.MaSV);
+
+    -- Lịch sử sửa điểm của 3 lớp đã gửi duyệt, ghi giống các dòng web tự ghi:
+    --   giảng viên nhập điểm thi từ Excel trước khi gửi; GV11 sửa lại điểm thi của SV230083 trên web;
+    --   lúc gửi duyệt, sinh viên vắng quá 20% số buổi được hệ thống ghi điểm thi 0.
+    --   Lớp LHP_2627_K1_001 chưa có dòng nào: lịch sử của lớp này sinh ra khi demo nhập điểm.
+    INSERT INTO dbo.LichSuSuaDiem (MaLHP, MaSV, ThoiGian, NguoiSua, NoiDung, LyDo)
+    SELECT ct.MaLHP, ct.MaSV,
+           CASE WHEN c.CamThi = 1 THEN l.NgayGui ELSE v.NgayNhap END,
+           l.MaGV,
+           N'Thi: trống → ' + FORMAT(ISNULL(CAST(s.ThiCu AS float), ct.DiemThi), N'0.##', 'en-US')
+               + N'; Tổng kết: trống → ' + FORMAT(ISNULL(CAST(s.TongKetCu AS float), ct.DiemTongKet), N'0.##', 'en-US'),
+           CASE WHEN c.CamThi = 1 THEN N'Cấm thi (vắng quá 20% số buổi) – điểm thi 0' ELSE N'Nhập điểm từ Excel' END
+    FROM dbo.ChiTietLopHP ct
+    JOIN dbo.LopHP l ON l.MaLHP = ct.MaLHP
+    JOIN (VALUES
+        ('LHP_2627_K1_002', CONVERT(datetime, '2026-12-05T16:30:00', 126)),
+        ('LHP_2627_K1_003', CONVERT(datetime, '2026-11-30T20:05:00', 126)),
+        ('LHP_2627_K1_004', CONVERT(datetime, '2026-12-01T21:10:00', 126))
+    ) v(MaLHP, NgayNhap) ON v.MaLHP = ct.MaLHP
+    LEFT JOIN (VALUES ('LHP_2627_K1_002', 'SV230083', 4.5, 5.6)) s(MaLHP, MaSV, ThiCu, TongKetCu)
+        ON s.MaLHP = ct.MaLHP AND s.MaSV = ct.MaSV
+    CROSS APPLY (SELECT CamThi = CASE WHEN ct.SoBuoiVang * 100.0 / NULLIF(l.SoBuoiHoc, 0) > 20 THEN 1 ELSE 0 END) c
+    WHERE ct.DiemThi IS NOT NULL AND ct.DiemTongKet IS NOT NULL;
+
+    INSERT INTO dbo.LichSuSuaDiem (MaLHP, MaSV, ThoiGian, NguoiSua, NoiDung, LyDo)
+    SELECT ct.MaLHP, ct.MaSV, CONVERT(datetime, '2026-12-05T16:40:00', 126), N'GV11',
+           N'Thi: 4.5 → 4.8; Tổng kết: 5.6 → 5.8', N'Nhập điểm trên web'
+    FROM dbo.ChiTietLopHP ct
+    WHERE ct.MaLHP = 'LHP_2627_K1_002' AND ct.MaSV = 'SV230083';
 
     -- Phúc khảo mẫu: một đơn chờ Phòng Đào tạo tiếp nhận, một đơn đã chuyển cho giảng viên chấm lại
     INSERT INTO dbo.PhucKhao (MaLHP, MaSV, LyDo, TrangThai, NgayGui, NgayChuyenGV, NguoiXuLy, DiemThiCu)
