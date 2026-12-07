@@ -1,0 +1,499 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="3.0" xmlns:edmx="http://schemas.microsoft.com/ado/2009/11/edmx">
+  <!-- EF Runtime content -->
+  <edmx:Runtime>
+    <!-- SSDL content -->
+    <edmx:StorageModels>
+    <Schema Namespace="QuanLiSinhVien_SOVIAModel.Store" Provider="System.Data.SqlClient" ProviderManifestToken="2012" Alias="Self" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm/ssdl">
+        <EntityType Name="ChiTietLopHP">
+          <Key>
+            <PropertyRef Name="MaLHP" />
+            <PropertyRef Name="MaSV" />
+          </Key>
+          <Property Name="MaLHP" Type="varchar" MaxLength="50" Nullable="false" />
+          <Property Name="MaSV" Type="varchar" MaxLength="50" Nullable="false" />
+          <Property Name="DiemTX1" Type="float" />
+          <Property Name="DiemTX2" Type="float" />
+          <Property Name="DiemThi" Type="float" />
+          <Property Name="DiemTongKet" Type="float" />
+          <Property Name="SoBuoiVang" Type="int" />
+        </EntityType>
+        <EntityType Name="GiangVien">
+          <Key>
+            <PropertyRef Name="MaGV" />
+          </Key>
+          <Property Name="MaGV" Type="varchar" MaxLength="50" Nullable="false" />
+          <Property Name="HoTen" Type="nvarchar" MaxLength="100" Nullable="false" />
+          <Property Name="GioiTinh" Type="nvarchar" MaxLength="10" />
+          <Property Name="NgaySinh" Type="date" />
+          <Property Name="Email" Type="nvarchar" MaxLength="100" />
+          <Property Name="SoDT" Type="nvarchar" MaxLength="20" />
+          <Property Name="HocHam" Type="nvarchar" MaxLength="50" />
+          <Property Name="HocVi" Type="nvarchar" MaxLength="50" />
+          <Property Name="ChuyenNganh" Type="nvarchar" MaxLength="100" />
+          <Property Name="AnhDaiDien" Type="nvarchar(max)" />
+          <Property Name="MaTK" Type="int" />
+        </EntityType>
+        <EntityType Name="LopHP">
+          <Key>
+            <PropertyRef Name="MaLHP" />
+          </Key>
+          <Property Name="MaLHP" Type="varchar" MaxLength="50" Nullable="false" />
+          <Property Name="MaMH" Type="varchar" MaxLength="50" />
+          <Property Name="MaGV" Type="varchar" MaxLength="50" />
+          <Property Name="Thu" Type="nvarchar" MaxLength="20" />
+          <Property Name="SiSoToiDa" Type="int" />
+          <Property Name="NamHoc" Type="nvarchar" MaxLength="20" />
+          <Property Name="HocKi" Type="nvarchar" MaxLength="20" />
+          <Property Name="TrangThai" Type="nvarchar" MaxLength="50" />
+          <Property Name="Buoi" Type="nvarchar" MaxLength="20" />
+        </EntityType>
+        <EntityType Name="Monhoc">
+          <Key>
+            <PropertyRef Name="MaMH" />
+          </Key>
+          <Property Name="MaMH" Type="varchar" MaxLength="50" Nullable="false" />
+          <Property Name="TenMH" Type="nvarchar" MaxLength="100" Nullable="false" />
+          <Property Name="SoTinChi" Type="int" Nullable="false" />
+          <Property Name="TyLeTX1" Type="int" />
+          <Property Name="TyLeTX2" Type="int" />
+          <Property Name="TyLeThi" Type="int" />
+        </EntityType>
+        <EntityType Name="Sinhvien">
+          <Key>
+            <PropertyRef Name="MaSV" />
+          </Key>
+          <Property Name="MaSV" Type="varchar" MaxLength="50" Nullable="false" />
+          <Property Name="HoTen" Type="nvarchar" MaxLength="100" Nullable="false" />
+          <Property Name="Email" Type="varchar" MaxLength="100" />
+          <Property Name="KhoaNhapHoc" Type="nvarchar" MaxLength="100" />
+          <Property Name="GioiTinh" Type="nvarchar" MaxLength="10" />
+          <Property Name="NgaySinh" Type="date" />
+          <Property Name="SoDT" Type="nvarchar" MaxLength="20" />
+          <Property Name="NganhHoc" Type="nvarchar" MaxLength="100" />
+          <Property Name="TrangThaiHocTap" Type="nvarchar" MaxLength="50" />
+          <Property Name="AnhDaiDien" Type="nvarchar(max)" />
+        </EntityType>
+        <EntityType Name="sysdiagrams">
+          <Key>
+            <PropertyRef Name="diagram_id" />
+          </Key>
+          <Property Name="name" Type="nvarchar" MaxLength="128" Nullable="false" />
+          <Property Name="principal_id" Type="int" Nullable="false" />
+          <Property Name="diagram_id" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="version" Type="int" />
+          <Property Name="definition" Type="varbinary(max)" />
+        </EntityType>
+        <EntityType Name="TaiKhoan">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="TenDangNhap" Type="nvarchar" MaxLength="50" Nullable="false" />
+          <Property Name="MatKhau" Type="nvarchar" MaxLength="256" Nullable="false" />
+          <Property Name="Quyen" Type="nvarchar" MaxLength="20" Nullable="false" />
+        </EntityType>
+        <Association Name="FK__ChiTietLo__MaLHP__4316F928">
+          <End Role="LopHP" Type="Self.LopHP" Multiplicity="1" />
+          <End Role="ChiTietLopHP" Type="Self.ChiTietLopHP" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="LopHP">
+              <PropertyRef Name="MaLHP" />
+            </Principal>
+            <Dependent Role="ChiTietLopHP">
+              <PropertyRef Name="MaLHP" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__ChiTietLop__MaSV__440B1D61">
+          <End Role="Sinhvien" Type="Self.Sinhvien" Multiplicity="1" />
+          <End Role="ChiTietLopHP" Type="Self.ChiTietLopHP" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Sinhvien">
+              <PropertyRef Name="MaSV" />
+            </Principal>
+            <Dependent Role="ChiTietLopHP">
+              <PropertyRef Name="MaSV" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__LopHP__MaGV__403A8C7D">
+          <End Role="GiangVien" Type="Self.GiangVien" Multiplicity="0..1" />
+          <End Role="LopHP" Type="Self.LopHP" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="GiangVien">
+              <PropertyRef Name="MaGV" />
+            </Principal>
+            <Dependent Role="LopHP">
+              <PropertyRef Name="MaGV" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__LopHP__MaMH__3F466844">
+          <End Role="Monhoc" Type="Self.Monhoc" Multiplicity="0..1" />
+          <End Role="LopHP" Type="Self.LopHP" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Monhoc">
+              <PropertyRef Name="MaMH" />
+            </Principal>
+            <Dependent Role="LopHP">
+              <PropertyRef Name="MaMH" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_GiangVien_TaiKhoan">
+          <End Role="TaiKhoan" Type="Self.TaiKhoan" Multiplicity="0..1" />
+          <End Role="GiangVien" Type="Self.GiangVien" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="TaiKhoan">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="GiangVien">
+              <PropertyRef Name="MaTK" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <EntityContainer Name="QuanLiSinhVien_SOVIAModelStoreContainer">
+          <EntitySet Name="ChiTietLopHP" EntityType="Self.ChiTietLopHP" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="GiangVien" EntityType="Self.GiangVien" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="LopHP" EntityType="Self.LopHP" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Monhoc" EntityType="Self.Monhoc" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="Sinhvien" EntityType="Self.Sinhvien" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="sysdiagrams" EntityType="Self.sysdiagrams" Schema="dbo" store:Type="Tables" />
+          <EntitySet Name="TaiKhoan" EntityType="Self.TaiKhoan" Schema="dbo" store:Type="Tables" />
+          <AssociationSet Name="FK__ChiTietLo__MaLHP__4316F928" Association="Self.FK__ChiTietLo__MaLHP__4316F928">
+            <End Role="LopHP" EntitySet="LopHP" />
+            <End Role="ChiTietLopHP" EntitySet="ChiTietLopHP" />
+          </AssociationSet>
+          <AssociationSet Name="FK__ChiTietLop__MaSV__440B1D61" Association="Self.FK__ChiTietLop__MaSV__440B1D61">
+            <End Role="Sinhvien" EntitySet="Sinhvien" />
+            <End Role="ChiTietLopHP" EntitySet="ChiTietLopHP" />
+          </AssociationSet>
+          <AssociationSet Name="FK__LopHP__MaGV__403A8C7D" Association="Self.FK__LopHP__MaGV__403A8C7D">
+            <End Role="GiangVien" EntitySet="GiangVien" />
+            <End Role="LopHP" EntitySet="LopHP" />
+          </AssociationSet>
+          <AssociationSet Name="FK__LopHP__MaMH__3F466844" Association="Self.FK__LopHP__MaMH__3F466844">
+            <End Role="Monhoc" EntitySet="Monhoc" />
+            <End Role="LopHP" EntitySet="LopHP" />
+          </AssociationSet>
+          <AssociationSet Name="FK_GiangVien_TaiKhoan" Association="Self.FK_GiangVien_TaiKhoan">
+            <End Role="TaiKhoan" EntitySet="TaiKhoan" />
+            <End Role="GiangVien" EntitySet="GiangVien" />
+          </AssociationSet>
+        </EntityContainer>
+      </Schema></edmx:StorageModels>
+    <!-- CSDL content -->
+    <edmx:ConceptualModels>
+      <Schema Namespace="QuanLiSinhVien_SOVIAModel" Alias="Self" annotation:UseStrongSpatialTypes="false" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm">
+        <EntityContainer Name="QuanLiSinhVien_SOVIAEntities" annotation:LazyLoadingEnabled="true">
+          <EntitySet Name="Sinhviens" EntityType="QuanLiSinhVien_SOVIAModel.Sinhvien" />
+          <EntitySet Name="ChiTietLopHPs" EntityType="QuanLiSinhVien_SOVIAModel.ChiTietLopHP" />
+          <EntitySet Name="GiangViens" EntityType="QuanLiSinhVien_SOVIAModel.GiangVien" />
+          <EntitySet Name="LopHPs" EntityType="QuanLiSinhVien_SOVIAModel.LopHP" />
+          <EntitySet Name="Monhocs" EntityType="QuanLiSinhVien_SOVIAModel.Monhoc" />
+          <EntitySet Name="sysdiagrams" EntityType="QuanLiSinhVien_SOVIAModel.sysdiagram" />
+          <AssociationSet Name="FK__ChiTietLo__MaLHP__4316F928" Association="QuanLiSinhVien_SOVIAModel.FK__ChiTietLo__MaLHP__4316F928">
+            <End Role="LopHP" EntitySet="LopHPs" />
+            <End Role="ChiTietLopHP" EntitySet="ChiTietLopHPs" />
+          </AssociationSet>
+          <AssociationSet Name="FK__ChiTietLop__MaSV__440B1D61" Association="QuanLiSinhVien_SOVIAModel.FK__ChiTietLop__MaSV__440B1D61">
+            <End Role="Sinhvien" EntitySet="Sinhviens" />
+            <End Role="ChiTietLopHP" EntitySet="ChiTietLopHPs" />
+          </AssociationSet>
+          <AssociationSet Name="FK__LopHP__MaGV__403A8C7D" Association="QuanLiSinhVien_SOVIAModel.FK__LopHP__MaGV__403A8C7D">
+            <End Role="GiangVien" EntitySet="GiangViens" />
+            <End Role="LopHP" EntitySet="LopHPs" />
+          </AssociationSet>
+          <AssociationSet Name="FK__LopHP__MaMH__3F466844" Association="QuanLiSinhVien_SOVIAModel.FK__LopHP__MaMH__3F466844">
+            <End Role="Monhoc" EntitySet="Monhocs" />
+            <End Role="LopHP" EntitySet="LopHPs" />
+          </AssociationSet>
+          <EntitySet Name="TaiKhoans" EntityType="QuanLiSinhVien_SOVIAModel.TaiKhoan" />
+          <AssociationSet Name="FK_GiangVien_TaiKhoan" Association="QuanLiSinhVien_SOVIAModel.FK_GiangVien_TaiKhoan">
+            <End Role="TaiKhoan" EntitySet="TaiKhoans" />
+            <End Role="GiangVien" EntitySet="GiangViens" />
+          </AssociationSet>
+        </EntityContainer>
+        <EntityType Name="Sinhvien">
+          <Key>
+            <PropertyRef Name="MaSV" />
+          </Key>
+          <Property Name="MaSV" Type="String" Nullable="false" MaxLength="50" FixedLength="false" Unicode="false" />
+          <Property Name="HoTen" Type="String" Nullable="false" MaxLength="100" FixedLength="false" Unicode="true" />
+          <Property Name="Email" Type="String" MaxLength="100" FixedLength="false" Unicode="false" />
+          <Property Name="KhoaNhapHoc" Type="String" MaxLength="100" FixedLength="false" Unicode="true" />
+          <Property Name="GioiTinh" Type="String" MaxLength="10" FixedLength="false" Unicode="true" />
+          <Property Name="NgaySinh" Type="DateTime" Precision="0" />
+          <Property Name="SoDT" Type="String" MaxLength="20" FixedLength="false" Unicode="true" />
+          <Property Name="NganhHoc" Type="String" MaxLength="100" FixedLength="false" Unicode="true" />
+          <Property Name="TrangThaiHocTap" Type="String" MaxLength="50" FixedLength="false" Unicode="true" />
+          <Property Name="AnhDaiDien" Type="String" MaxLength="Max" FixedLength="false" Unicode="true" />
+          <NavigationProperty Name="ChiTietLopHPs" Relationship="QuanLiSinhVien_SOVIAModel.FK__ChiTietLop__MaSV__440B1D61" FromRole="Sinhvien" ToRole="ChiTietLopHP" />
+        </EntityType>
+        <EntityType Name="ChiTietLopHP">
+          <Key>
+            <PropertyRef Name="MaLHP" />
+            <PropertyRef Name="MaSV" />
+          </Key>
+          <Property Name="MaLHP" Type="String" Nullable="false" MaxLength="50" FixedLength="false" Unicode="false" />
+          <Property Name="MaSV" Type="String" Nullable="false" MaxLength="50" FixedLength="false" Unicode="false" />
+          <Property Name="DiemTX1" Type="Double" />
+          <Property Name="DiemTX2" Type="Double" />
+          <Property Name="DiemThi" Type="Double" />
+          <Property Name="DiemTongKet" Type="Double" />
+          <Property Name="SoBuoiVang" Type="Int32" />
+          <NavigationProperty Name="LopHP" Relationship="QuanLiSinhVien_SOVIAModel.FK__ChiTietLo__MaLHP__4316F928" FromRole="ChiTietLopHP" ToRole="LopHP" />
+          <NavigationProperty Name="Sinhvien" Relationship="QuanLiSinhVien_SOVIAModel.FK__ChiTietLop__MaSV__440B1D61" FromRole="ChiTietLopHP" ToRole="Sinhvien" />
+        </EntityType>
+        <EntityType Name="GiangVien">
+          <Key>
+            <PropertyRef Name="MaGV" />
+          </Key>
+          <Property Name="MaGV" Type="String" Nullable="false" MaxLength="50" FixedLength="false" Unicode="false" />
+          <Property Name="HoTen" Type="String" Nullable="false" MaxLength="100" FixedLength="false" Unicode="true" />
+          <Property Name="GioiTinh" Type="String" MaxLength="10" FixedLength="false" Unicode="true" />
+          <Property Name="NgaySinh" Type="DateTime" Precision="0" />
+          <Property Name="Email" Type="String" MaxLength="100" FixedLength="false" Unicode="true" />
+          <Property Name="SoDT" Type="String" MaxLength="20" FixedLength="false" Unicode="true" />
+          <Property Name="HocHam" Type="String" MaxLength="50" FixedLength="false" Unicode="true" />
+          <Property Name="HocVi" Type="String" MaxLength="50" FixedLength="false" Unicode="true" />
+          <Property Name="ChuyenNganh" Type="String" MaxLength="100" FixedLength="false" Unicode="true" />
+          <Property Name="AnhDaiDien" Type="String" MaxLength="Max" FixedLength="false" Unicode="true" />
+          <Property Name="MaTK" Type="Int32" />
+          <NavigationProperty Name="LopHPs" Relationship="QuanLiSinhVien_SOVIAModel.FK__LopHP__MaGV__403A8C7D" FromRole="GiangVien" ToRole="LopHP" />
+          <NavigationProperty Name="TaiKhoan" Relationship="QuanLiSinhVien_SOVIAModel.FK_GiangVien_TaiKhoan" FromRole="GiangVien" ToRole="TaiKhoan" />
+        </EntityType>
+        <EntityType Name="LopHP">
+          <Key>
+            <PropertyRef Name="MaLHP" />
+          </Key>
+          <Property Name="MaLHP" Type="String" Nullable="false" MaxLength="50" FixedLength="false" Unicode="false" />
+          <Property Name="MaMH" Type="String" MaxLength="50" FixedLength="false" Unicode="false" />
+          <Property Name="MaGV" Type="String" MaxLength="50" FixedLength="false" Unicode="false" />
+          <Property Name="Thu" Type="String" MaxLength="20" FixedLength="false" Unicode="true" />
+          <Property Name="SiSoToiDa" Type="Int32" />
+          <Property Name="NamHoc" Type="String" MaxLength="20" FixedLength="false" Unicode="true" />
+          <Property Name="HocKi" Type="String" MaxLength="20" FixedLength="false" Unicode="true" />
+          <Property Name="TrangThai" Type="String" MaxLength="50" FixedLength="false" Unicode="true" />
+          <Property Name="Buoi" Type="String" MaxLength="20" FixedLength="false" Unicode="true" />
+          <NavigationProperty Name="ChiTietLopHPs" Relationship="QuanLiSinhVien_SOVIAModel.FK__ChiTietLo__MaLHP__4316F928" FromRole="LopHP" ToRole="ChiTietLopHP" />
+          <NavigationProperty Name="GiangVien" Relationship="QuanLiSinhVien_SOVIAModel.FK__LopHP__MaGV__403A8C7D" FromRole="LopHP" ToRole="GiangVien" />
+          <NavigationProperty Name="Monhoc" Relationship="QuanLiSinhVien_SOVIAModel.FK__LopHP__MaMH__3F466844" FromRole="LopHP" ToRole="Monhoc" />
+        </EntityType>
+        <EntityType Name="Monhoc">
+          <Key>
+            <PropertyRef Name="MaMH" />
+          </Key>
+          <Property Name="MaMH" Type="String" Nullable="false" MaxLength="50" FixedLength="false" Unicode="false" />
+          <Property Name="TenMH" Type="String" Nullable="false" MaxLength="100" FixedLength="false" Unicode="true" />
+          <Property Name="SoTinChi" Type="Int32" Nullable="false" />
+          <Property Name="TyLeTX1" Type="Int32" />
+          <Property Name="TyLeTX2" Type="Int32" />
+          <Property Name="TyLeThi" Type="Int32" />
+          <NavigationProperty Name="LopHPs" Relationship="QuanLiSinhVien_SOVIAModel.FK__LopHP__MaMH__3F466844" FromRole="Monhoc" ToRole="LopHP" />
+        </EntityType>
+        <EntityType Name="sysdiagram">
+          <Key>
+            <PropertyRef Name="diagram_id" />
+          </Key>
+          <Property Name="name" Type="String" Nullable="false" MaxLength="128" FixedLength="false" Unicode="true" />
+          <Property Name="principal_id" Type="Int32" Nullable="false" />
+          <Property Name="diagram_id" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="version" Type="Int32" />
+          <Property Name="definition" Type="Binary" MaxLength="Max" FixedLength="false" />
+        </EntityType>
+        <Association Name="FK__ChiTietLo__MaLHP__4316F928">
+          <End Type="QuanLiSinhVien_SOVIAModel.LopHP" Role="LopHP" Multiplicity="1" />
+          <End Type="QuanLiSinhVien_SOVIAModel.ChiTietLopHP" Role="ChiTietLopHP" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="LopHP">
+              <PropertyRef Name="MaLHP" />
+            </Principal>
+            <Dependent Role="ChiTietLopHP">
+              <PropertyRef Name="MaLHP" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__ChiTietLop__MaSV__440B1D61">
+          <End Type="QuanLiSinhVien_SOVIAModel.Sinhvien" Role="Sinhvien" Multiplicity="1" />
+          <End Type="QuanLiSinhVien_SOVIAModel.ChiTietLopHP" Role="ChiTietLopHP" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Sinhvien">
+              <PropertyRef Name="MaSV" />
+            </Principal>
+            <Dependent Role="ChiTietLopHP">
+              <PropertyRef Name="MaSV" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__LopHP__MaGV__403A8C7D">
+          <End Type="QuanLiSinhVien_SOVIAModel.GiangVien" Role="GiangVien" Multiplicity="0..1" />
+          <End Type="QuanLiSinhVien_SOVIAModel.LopHP" Role="LopHP" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="GiangVien">
+              <PropertyRef Name="MaGV" />
+            </Principal>
+            <Dependent Role="LopHP">
+              <PropertyRef Name="MaGV" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK__LopHP__MaMH__3F466844">
+          <End Type="QuanLiSinhVien_SOVIAModel.Monhoc" Role="Monhoc" Multiplicity="0..1" />
+          <End Type="QuanLiSinhVien_SOVIAModel.LopHP" Role="LopHP" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="Monhoc">
+              <PropertyRef Name="MaMH" />
+            </Principal>
+            <Dependent Role="LopHP">
+              <PropertyRef Name="MaMH" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <EntityType Name="TaiKhoan">
+          <Key>
+            <PropertyRef Name="Id" />
+          </Key>
+          <Property Name="Id" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="TenDangNhap" Type="String" Nullable="false" MaxLength="50" FixedLength="false" Unicode="true" />
+          <Property Name="MatKhau" Type="String" Nullable="false" MaxLength="256" FixedLength="false" Unicode="true" />
+          <Property Name="Quyen" Type="String" Nullable="false" MaxLength="20" FixedLength="false" Unicode="true" />
+          <NavigationProperty Name="GiangViens" Relationship="QuanLiSinhVien_SOVIAModel.FK_GiangVien_TaiKhoan" FromRole="TaiKhoan" ToRole="GiangVien" />
+        </EntityType>
+        <Association Name="FK_GiangVien_TaiKhoan">
+          <End Type="QuanLiSinhVien_SOVIAModel.TaiKhoan" Role="TaiKhoan" Multiplicity="0..1" />
+          <End Type="QuanLiSinhVien_SOVIAModel.GiangVien" Role="GiangVien" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="TaiKhoan">
+              <PropertyRef Name="Id" />
+            </Principal>
+            <Dependent Role="GiangVien">
+              <PropertyRef Name="MaTK" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+      </Schema>
+    </edmx:ConceptualModels>
+    <!-- C-S mapping content -->
+    <edmx:Mappings>
+      <Mapping Space="C-S" xmlns="http://schemas.microsoft.com/ado/2009/11/mapping/cs">
+        <EntityContainerMapping StorageEntityContainer="QuanLiSinhVien_SOVIAModelStoreContainer" CdmEntityContainer="QuanLiSinhVien_SOVIAEntities">
+          <EntitySetMapping Name="Sinhviens">
+            <EntityTypeMapping TypeName="QuanLiSinhVien_SOVIAModel.Sinhvien">
+              <MappingFragment StoreEntitySet="Sinhvien">
+                <ScalarProperty Name="AnhDaiDien" ColumnName="AnhDaiDien" />
+                <ScalarProperty Name="TrangThaiHocTap" ColumnName="TrangThaiHocTap" />
+                <ScalarProperty Name="NganhHoc" ColumnName="NganhHoc" />
+                <ScalarProperty Name="SoDT" ColumnName="SoDT" />
+                <ScalarProperty Name="NgaySinh" ColumnName="NgaySinh" />
+                <ScalarProperty Name="GioiTinh" ColumnName="GioiTinh" />
+                <ScalarProperty Name="KhoaNhapHoc" ColumnName="KhoaNhapHoc" />
+                <ScalarProperty Name="Email" ColumnName="Email" />
+                <ScalarProperty Name="HoTen" ColumnName="HoTen" />
+                <ScalarProperty Name="MaSV" ColumnName="MaSV" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="ChiTietLopHPs">
+            <EntityTypeMapping TypeName="QuanLiSinhVien_SOVIAModel.ChiTietLopHP">
+              <MappingFragment StoreEntitySet="ChiTietLopHP">
+                <ScalarProperty Name="SoBuoiVang" ColumnName="SoBuoiVang" />
+                <ScalarProperty Name="DiemTongKet" ColumnName="DiemTongKet" />
+                <ScalarProperty Name="DiemThi" ColumnName="DiemThi" />
+                <ScalarProperty Name="DiemTX2" ColumnName="DiemTX2" />
+                <ScalarProperty Name="DiemTX1" ColumnName="DiemTX1" />
+                <ScalarProperty Name="MaSV" ColumnName="MaSV" />
+                <ScalarProperty Name="MaLHP" ColumnName="MaLHP" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="GiangViens">
+            <EntityTypeMapping TypeName="QuanLiSinhVien_SOVIAModel.GiangVien">
+              <MappingFragment StoreEntitySet="GiangVien">
+                <ScalarProperty Name="MaTK" ColumnName="MaTK" />
+                <ScalarProperty Name="AnhDaiDien" ColumnName="AnhDaiDien" />
+                <ScalarProperty Name="ChuyenNganh" ColumnName="ChuyenNganh" />
+                <ScalarProperty Name="HocVi" ColumnName="HocVi" />
+                <ScalarProperty Name="HocHam" ColumnName="HocHam" />
+                <ScalarProperty Name="SoDT" ColumnName="SoDT" />
+                <ScalarProperty Name="Email" ColumnName="Email" />
+                <ScalarProperty Name="NgaySinh" ColumnName="NgaySinh" />
+                <ScalarProperty Name="GioiTinh" ColumnName="GioiTinh" />
+                <ScalarProperty Name="HoTen" ColumnName="HoTen" />
+                <ScalarProperty Name="MaGV" ColumnName="MaGV" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="LopHPs">
+            <EntityTypeMapping TypeName="QuanLiSinhVien_SOVIAModel.LopHP">
+              <MappingFragment StoreEntitySet="LopHP">
+                <ScalarProperty Name="Buoi" ColumnName="Buoi" />
+                <ScalarProperty Name="TrangThai" ColumnName="TrangThai" />
+                <ScalarProperty Name="HocKi" ColumnName="HocKi" />
+                <ScalarProperty Name="NamHoc" ColumnName="NamHoc" />
+                <ScalarProperty Name="SiSoToiDa" ColumnName="SiSoToiDa" />
+                <ScalarProperty Name="Thu" ColumnName="Thu" />
+                <ScalarProperty Name="MaGV" ColumnName="MaGV" />
+                <ScalarProperty Name="MaMH" ColumnName="MaMH" />
+                <ScalarProperty Name="MaLHP" ColumnName="MaLHP" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="Monhocs">
+            <EntityTypeMapping TypeName="QuanLiSinhVien_SOVIAModel.Monhoc">
+              <MappingFragment StoreEntitySet="Monhoc">
+                <ScalarProperty Name="TyLeThi" ColumnName="TyLeThi" />
+                <ScalarProperty Name="TyLeTX2" ColumnName="TyLeTX2" />
+                <ScalarProperty Name="TyLeTX1" ColumnName="TyLeTX1" />
+                <ScalarProperty Name="SoTinChi" ColumnName="SoTinChi" />
+                <ScalarProperty Name="TenMH" ColumnName="TenMH" />
+                <ScalarProperty Name="MaMH" ColumnName="MaMH" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="sysdiagrams">
+            <EntityTypeMapping TypeName="QuanLiSinhVien_SOVIAModel.sysdiagram">
+              <MappingFragment StoreEntitySet="sysdiagrams">
+                <ScalarProperty Name="definition" ColumnName="definition" />
+                <ScalarProperty Name="version" ColumnName="version" />
+                <ScalarProperty Name="diagram_id" ColumnName="diagram_id" />
+                <ScalarProperty Name="principal_id" ColumnName="principal_id" />
+                <ScalarProperty Name="name" ColumnName="name" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="TaiKhoans">
+            <EntityTypeMapping TypeName="QuanLiSinhVien_SOVIAModel.TaiKhoan">
+              <MappingFragment StoreEntitySet="TaiKhoan">
+                <ScalarProperty Name="Quyen" ColumnName="Quyen" />
+                <ScalarProperty Name="MatKhau" ColumnName="MatKhau" />
+                <ScalarProperty Name="TenDangNhap" ColumnName="TenDangNhap" />
+                <ScalarProperty Name="Id" ColumnName="Id" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+        </EntityContainerMapping>
+      </Mapping>
+    </edmx:Mappings>
+  </edmx:Runtime>
+  <!-- EF Designer content (DO NOT EDIT MANUALLY BELOW HERE) -->
+  <Designer xmlns="http://schemas.microsoft.com/ado/2009/11/edmx">
+    <Connection>
+      <DesignerInfoPropertySet>
+        <DesignerProperty Name="MetadataArtifactProcessing" Value="EmbedInOutputAssembly" />
+      </DesignerInfoPropertySet>
+    </Connection>
+    <Options>
+      <DesignerInfoPropertySet>
+        <DesignerProperty Name="ValidateOnBuild" Value="true" />
+        <DesignerProperty Name="EnablePluralization" Value="true" />
+        <DesignerProperty Name="IncludeForeignKeysInModel" Value="true" />
+        <DesignerProperty Name="UseLegacyProvider" Value="false" />
+        <DesignerProperty Name="CodeGenerationStrategy" Value="None" />
+      </DesignerInfoPropertySet>
+    </Options>
+    <!-- Diagram content (shape and connector positions) -->
+    <Diagrams></Diagrams>
+  </Designer>
+</edmx:Edmx>

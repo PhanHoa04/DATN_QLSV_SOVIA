@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="3.0" xmlns:edmx="http://schemas.microsoft.com/ado/2009/11/edmx">
+ <!-- EF Designer content (DO NOT EDIT MANUALLY BELOW HERE) -->
+  <edmx:Designer xmlns="http://schemas.microsoft.com/ado/2009/11/edmx">
+    <!-- Diagram content (shape and connector positions) -->
+    <edmx:Diagrams>
+      <Diagram DiagramId="87237d2bde374935ac72a1380ddc31fe" Name="Diagram1" ZoomLevel="70">
+        <EntityTypeShape EntityType="QuanLiSinhVien_SOVIAModel.Sinhvien" Width="1.5" PointX="8.625" PointY="5.625" />
+        <EntityTypeShape EntityType="QuanLiSinhVien_SOVIAModel.ChiTietLopHP" Width="1.5" PointX="5" PointY="5.5" />
+        <EntityTypeShape EntityType="QuanLiSinhVien_SOVIAModel.GiangVien" Width="1.5" PointX="2.125" PointY="9.5" />
+        <EntityTypeShape EntityType="QuanLiSinhVien_SOVIAModel.LopHP" Width="1.5" PointX="5" PointY="9.5" />
+        <EntityTypeShape EntityType="QuanLiSinhVien_SOVIAModel.Monhoc" Width="1.5" PointX="8.5" PointY="10.125" />
+        <EntityTypeShape EntityType="QuanLiSinhVien_SOVIAModel.sysdiagram" Width="1.5" PointX="12.625" PointY="4.875" />
+        <AssociationConnector Association="QuanLiSinhVien_SOVIAModel.FK__ChiTietLo__MaLHP__4316F928" />
+        <AssociationConnector Association="QuanLiSinhVien_SOVIAModel.FK__ChiTietLop__MaSV__440B1D61" />
+        <AssociationConnector Association="QuanLiSinhVien_SOVIAModel.FK__LopHP__MaGV__403A8C7D" />
+        <AssociationConnector Association="QuanLiSinhVien_SOVIAModel.FK__LopHP__MaMH__3F466844" />
+        <EntityTypeShape EntityType="QuanLiSinhVien_SOVIAModel.TaiKhoan" Width="1.5" PointX="2.375" PointY="6.75" />
+        <AssociationConnector Association="QuanLiSinhVien_SOVIAModel.FK_GiangVien_TaiKhoan" />
+      </Diagram>
+    </edmx:Diagrams>
+  </edmx:Designer>
+</edmx:Edmx>

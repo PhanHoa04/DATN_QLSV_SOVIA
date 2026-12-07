@@ -1,0 +1,29 @@
+# Node.js
+node_modules/
+package-lock.json
+
+# Visual Studio & .NET Build Artifacts
+.vs/
+**/[Bb]in/
+**/[Oo]bj/
+**/[Pp]ackages/*
+!**/[Pp]ackages/build/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.rsuser
+*.pdb
+*.log
+*.binlog
+*.tmp
+*.Cache
+
+# SQL Server database binary files (use QuanLiSinhVien_SOVIA.sql instead)
+*.mdf
+*.ldf
+*.ndf
+
+# Temporary scripts
+TempGen.cs
+~$*
