@@ -16,6 +16,12 @@ namespace DATN_StudentMangement
             FilterConfig.RegisterGlobalFilters(GlobalFilters.Filters);
             RouteConfig.RegisterRoutes(RouteTable.Routes);
             BundleConfig.RegisterBundles(BundleTable.Bundles);
+
+            // Không gửi header X-AspNetMvc-Version (giảm lộ thông tin phiên bản).
+            MvcHandler.DisableMvcResponseHeader = true;
+
+            // EPPlus 8 yêu cầu khai báo giấy phép một lần khi khởi động (trước đây lặp lại ở từng action Excel).
+            OfficeOpenXml.ExcelPackage.License.SetNonCommercialPersonal("DATN_SOVIA");
         }
     }
 }

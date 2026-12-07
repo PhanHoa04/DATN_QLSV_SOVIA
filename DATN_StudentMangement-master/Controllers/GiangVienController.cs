@@ -1,186 +1,205 @@
 using System;
-using System.Collections.Generic;
-using System.IO;
+using System.Data.Entity.Infrastructure;
 using System.Linq;
 using System.Web;
 using System.Web.Mvc;
+using DATN_StudentMangement.Filters;
+using DATN_StudentMangement.Helpers;
 using DATN_StudentMangement.Models;
-using OfficeOpenXml;
-using System.Text.RegularExpressions;
 
 namespace DATN_StudentMangement.Controllers
 {
-    public class GiangVienController : Controller
+    [YeuCauQuyen(HangSo.Quyen.Admin)]
+    public class GiangVienController : BaseController
     {
-        private QuanLiSinhVien_SOVIAEntities db = new QuanLiSinhVien_SOVIAEntities();
-
         public ActionResult Index(string hocHam, string hocVi)
         {
-            if (Session["Quyen"] == null || Session["Quyen"].ToString() != "Admin")
-                return RedirectToAction("DangNhap", "HeThong");
+            ViewBag.DSHocHam = db.GiangViens.Select(g => g.HocHam).Distinct().Where(h => h != null && h != "").ToList();
+            ViewBag.DSHocVi = db.GiangViens.Select(g => g.HocVi).Distinct().Where(h => h != null && h != "").ToList();
 
-            // Truyền danh sách cho bộ lọc
-            ViewBag.DSHocHam = db.GiangViens.Select(g => g.HocHam).Distinct().Where(h => !string.IsNullOrEmpty(h)).ToList();
-            ViewBag.DSHocVi = db.GiangViens.Select(g => g.HocVi).Distinct().Where(h => !string.IsNullOrEmpty(h)).ToList();
-
-            // Truyền mã GV mới cho Modal thêm
-            ViewBag.NextMaGV = GenerateNewMaGV();
+            // Mã GV dự kiến cho form thêm (mã thật được sinh lại ở server khi lưu).
+            ViewBag.NextMaGV = SinhMaHelper.MaGVKeTiep(db);
 
             var query = db.GiangViens.AsQueryable();
             if (!string.IsNullOrEmpty(hocHam)) query = query.Where(g => g.HocHam == hocHam);
             if (!string.IsNullOrEmpty(hocVi)) query = query.Where(g => g.HocVi == hocVi);
 
-            return View(query.ToList());
-        }
-
-        private string GenerateNewMaGV()
-        {
-            var lastGV = db.GiangViens
-                .Where(g => g.MaGV.StartsWith("GV"))
-                .OrderByDescending(g => g.MaGV)
-                .FirstOrDefault();
-
-            int nextNum = 1;
-            if (lastGV != null)
-            {
-                string lastPart = lastGV.MaGV.Replace("GV", "");
-                if (int.TryParse(lastPart, out int lastNum))
-                {
-                    nextNum = lastNum + 1;
-                }
-            }
-            return "GV" + nextNum.ToString("D3");
+            return View(query.OrderBy(g => g.MaGV).ToList());
         }
 
         [HttpPost]
-        public ActionResult LuuThongTin(GiangVien model, HttpPostedFileBase fileAnh, string MatKhau)
+        [ValidateAntiForgeryToken]
+        public ActionResult LuuThongTin(GiangVienForm form, HttpPostedFileBase fileAnh)
         {
-            if (Session["Quyen"] == null || Session["Quyen"].ToString() != "Admin")
-                return RedirectToAction("DangNhap", "HeThong");
+            if (!ModelState.IsValid)
+            {
+                BaoLoi(LoiModelState());
+                return RedirectToAction("Index");
+            }
+            if (!string.IsNullOrEmpty(form.GioiTinh) && !HangSo.DanhSachGioiTinh.Contains(form.GioiTinh))
+            {
+                BaoLoi("Giới tính không hợp lệ.");
+                return RedirectToAction("Index");
+            }
+            string loiAnh = AnhDaiDienHelper.KiemTra(fileAnh);
+            if (loiAnh != null)
+            {
+                BaoLoi(loiAnh);
+                return RedirectToAction("Index");
+            }
 
+            bool laSua = form.CheDo == CheDoForm.Sua;
+            if (!laSua && string.IsNullOrEmpty(form.MatKhau))
+            {
+                BaoLoi("Vui lòng đặt mật khẩu ban đầu (tối thiểu " + HangSo.DoDaiMatKhauToiThieu + " ký tự) cho tài khoản giảng viên.");
+                return RedirectToAction("Index");
+            }
+
+            string anhMoi = null, anhCu = null;
             if (fileAnh != null && fileAnh.ContentLength > 0)
             {
-                string path = Server.MapPath("~/Content/Uploads/Avatars/");
-                if (!Directory.Exists(path)) Directory.CreateDirectory(path);
-
-                string fileName = "GV_" + DateTime.Now.Ticks + Path.GetExtension(fileAnh.FileName);
-                fileAnh.SaveAs(Path.Combine(path, fileName));
-                model.AnhDaiDien = "/Content/Uploads/Avatars/" + fileName;
+                anhMoi = AnhDaiDienHelper.Luu(Server, fileAnh, AnhDaiDienHelper.ThuMucGiangVien, "GV");
             }
 
-            var gv = db.GiangViens.Find(model.MaGV);
-            if (gv != null)
+            string thongBao;
+            // Thêm GV gồm 2 bước (tạo tài khoản → tạo hồ sơ GV) nên đặt trong 1 transaction:
+            // lỗi ở bước nào thì cũng không để lại tài khoản "mồ côi".
+            using (var tran = db.Database.BeginTransaction())
             {
-                gv.HoTen = model.HoTen;
-                gv.GioiTinh = model.GioiTinh;
-                gv.NgaySinh = model.NgaySinh;
-                gv.SoDT = model.SoDT;
-                gv.Email = model.Email;
-                gv.ChuyenNganh = model.ChuyenNganh;
-                gv.HocHam = model.HocHam;
-                gv.HocVi = model.HocVi;
-                if (model.AnhDaiDien != null) gv.AnhDaiDien = model.AnhDaiDien;
-
-                // Nếu có nhập mật khẩu mới thì cập nhật luôn bảng TaiKhoan
-                if (!string.IsNullOrEmpty(MatKhau) && gv.MaTK.HasValue)
+                try
                 {
-                    var tk = db.TaiKhoans.Find(gv.MaTK.Value);
-                    if (tk != null)
+                    GiangVien gv;
+                    if (laSua)
                     {
-                        tk.MatKhau = HeThongController.GetSHA256(MatKhau);
+                        gv = string.IsNullOrEmpty(form.MaGV) ? null : db.GiangViens.Find(form.MaGV);
+                        if (gv == null)
+                        {
+                            tran.Rollback();
+                            if (anhMoi != null) AnhDaiDienHelper.XoaAnhCu(Server, anhMoi, null);
+                            BaoLoi("Không tìm thấy giảng viên cần cập nhật.");
+                            return RedirectToAction("Index");
+                        }
+
+                        // Có nhập mật khẩu mới thì cập nhật tài khoản (băm PBKDF2).
+                        if (!string.IsNullOrEmpty(form.MatKhau) && gv.MaTK.HasValue)
+                        {
+                            var tkCu = db.TaiKhoans.Find(gv.MaTK.Value);
+                            if (tkCu != null) tkCu.MatKhau = MatKhauHelper.BamMatKhau(form.MatKhau);
+                        }
+                        thongBao = "Cập nhật giảng viên thành công.";
                     }
+                    else
+                    {
+                        string maGV = SinhMaHelper.MaGVKeTiep(db);
+                        if (db.TaiKhoans.Any(t => t.TenDangNhap == maGV))
+                        {
+                            tran.Rollback();
+                            if (anhMoi != null) AnhDaiDienHelper.XoaAnhCu(Server, anhMoi, null);
+                            BaoLoi("Tên đăng nhập " + maGV + " đã tồn tại. Vui lòng kiểm tra lại dữ liệu tài khoản.");
+                            return RedirectToAction("Index");
+                        }
+
+                        var tk = new TaiKhoan
+                        {
+                            TenDangNhap = maGV,
+                            MatKhau = MatKhauHelper.BamMatKhau(form.MatKhau),
+                            Quyen = HangSo.Quyen.GiangVien
+                        };
+                        db.TaiKhoans.Add(tk);
+                        db.SaveChanges(); // lấy tk.Id
+
+                        gv = new GiangVien { MaGV = maGV, MaTK = tk.Id };
+                        db.GiangViens.Add(gv);
+                        thongBao = "Thêm mới giảng viên thành công. Mã GV / tên đăng nhập: " + maGV + ".";
+                    }
+
+                    gv.HoTen = form.HoTen.Trim();
+                    gv.GioiTinh = form.GioiTinh;
+                    gv.NgaySinh = form.NgaySinh;
+                    gv.SoDT = form.SoDT;
+                    gv.Email = form.Email;
+                    gv.ChuyenNganh = form.ChuyenNganh;
+                    gv.HocHam = form.HocHam;
+                    gv.HocVi = form.HocVi;
+                    if (anhMoi != null)
+                    {
+                        anhCu = gv.AnhDaiDien;
+                        gv.AnhDaiDien = anhMoi;
+                    }
+
+                    db.SaveChanges();
+                    tran.Commit();
                 }
-                TempData["ThongBao"] = "Cập nhật giảng viên thành công.";
+                catch (Exception ex)
+                {
+                    tran.Rollback();
+                    System.Diagnostics.Trace.TraceError("Lưu giảng viên lỗi: {0}", ex);
+                    if (anhMoi != null) AnhDaiDienHelper.XoaAnhCu(Server, anhMoi, null);
+                    BaoLoi("Không lưu được giảng viên, dữ liệu chưa thay đổi. Vui lòng thử lại.");
+                    return RedirectToAction("Index");
+                }
             }
-            else
-            {
-                // Thêm mới tài khoản
-                TaiKhoan tk = new TaiKhoan();
-                tk.TenDangNhap = model.MaGV;
 
-                // Mã hóa mật khẩu nhập vào, nếu không nhập mặc định là 123456
-                string rawPassword = string.IsNullOrEmpty(MatKhau) ? "123456" : MatKhau;
-                tk.MatKhau = HeThongController.GetSHA256(rawPassword);
-                tk.Quyen = "GiangVien";
-
-                db.TaiKhoans.Add(tk);
-                db.SaveChanges(); // Lưu để lấy tk.Id
-
-                model.MaTK = tk.Id;
-                db.GiangViens.Add(model);
-                TempData["ThongBao"] = "Thêm mới giảng viên thành công.";
-            }
-            db.SaveChanges();
+            if (anhCu != null) AnhDaiDienHelper.XoaAnhCu(Server, anhCu, AnhDangDuocDung);
+            ThongBao(thongBao);
             return RedirectToAction("Index");
         }
 
+        private bool AnhDangDuocDung(string duongDan)
+        {
+            return db.Sinhviens.Any(s => s.AnhDaiDien == duongDan) || db.GiangViens.Any(g => g.AnhDaiDien == duongDan);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public ActionResult Xoa(string id)
         {
-            if (Session["Quyen"] == null || Session["Quyen"].ToString() != "Admin") return RedirectToAction("DangNhap", "HeThong");
+            var gv = string.IsNullOrEmpty(id) ? null : db.GiangViens.Find(id);
+            if (gv == null)
+            {
+                BaoLoi("Không tìm thấy giảng viên cần xóa.");
+                return RedirectToAction("Index");
+            }
+            if (gv.LopHPs.Any())
+            {
+                BaoLoi("Không thể xóa vì giảng viên đang phụ trách lớp học phần.");
+                return RedirectToAction("Index");
+            }
+
+            string anh = gv.AnhDaiDien;
             try
             {
-                var gv = db.GiangViens.Find(id);
-                if (gv != null)
-                {
-                    if (gv.MaTK.HasValue)
-                    {
-                        var tk = db.TaiKhoans.Find(gv.MaTK.Value);
-                        if (tk != null) db.TaiKhoans.Remove(tk);
-                    }
-                    db.GiangViens.Remove(gv); db.SaveChanges(); TempData["ThongBao"] = "Xóa giảng viên thành công.";
-                }
+                var tk = gv.MaTK.HasValue ? db.TaiKhoans.Find(gv.MaTK.Value) : null;
+                db.GiangViens.Remove(gv);
+                if (tk != null) db.TaiKhoans.Remove(tk);
+                db.SaveChanges();
             }
-            catch (Exception)
+            catch (DbUpdateException ex)
             {
-                TempData["Error"] = "Không thể xóa vì giảng viên đang phụ trách lớp học phần.";
+                System.Diagnostics.Trace.TraceError("Xóa giảng viên lỗi: {0}", ex);
+                BaoLoi("Không thể xóa giảng viên này do còn dữ liệu liên quan.");
+                return RedirectToAction("Index");
             }
+
+            AnhDaiDienHelper.XoaAnhCu(Server, anh, AnhDangDuocDung);
+            ThongBao("Xóa giảng viên thành công.");
             return RedirectToAction("Index");
         }
 
         [HttpGet]
         public ActionResult XuatExcel()
         {
-            if (Session["Quyen"] == null || Session["Quyen"].ToString() != "Admin")
-                return RedirectToAction("DangNhap", "HeThong");
-
-            var dsGiangVien = db.GiangViens.ToList();
-
-            ExcelPackage.License.SetNonCommercialPersonal("DATN_SOVIA");
-            using (var package = new ExcelPackage())
+            var dsGiangVien = db.GiangViens.OrderBy(g => g.MaGV).ToList();
+            string[] tieuDe = { "Mã GV", "Họ và tên", "Giới tính", "Ngày sinh", "Số điện thoại", "Email", "Học hàm", "Học vị", "Chuyên ngành" };
+            var cacDong = dsGiangVien.Select(g => new object[]
             {
-                var worksheet = package.Workbook.Worksheets.Add("DanhSachGiangVien");
+                g.MaGV, g.HoTen, g.GioiTinh,
+                g.NgaySinh.HasValue ? g.NgaySinh.Value.ToString("dd/MM/yyyy") : "",
+                g.SoDT, g.Email, g.HocHam, g.HocVi, g.ChuyenNganh
+            });
 
-                worksheet.Cells[1, 1].Value = "Mã GV";
-                worksheet.Cells[1, 2].Value = "Họ và tên";
-                worksheet.Cells[1, 3].Value = "Giới tính";
-                worksheet.Cells[1, 4].Value = "Ngày sinh";
-                worksheet.Cells[1, 5].Value = "Số điện thoại";
-                worksheet.Cells[1, 6].Value = "Email";
-                worksheet.Cells[1, 7].Value = "Học hàm";
-                worksheet.Cells[1, 8].Value = "Học vị";
-                worksheet.Cells[1, 9].Value = "Chuyên ngành";
-
-                int row = 2;
-                foreach (var g in dsGiangVien)
-                {
-                    worksheet.Cells[row, 1].Value = g.MaGV;
-                    worksheet.Cells[row, 2].Value = g.HoTen;
-                    worksheet.Cells[row, 3].Value = g.GioiTinh;
-                    worksheet.Cells[row, 4].Value = g.NgaySinh.HasValue ? g.NgaySinh.Value.ToString("dd/MM/yyyy") : "";
-                    worksheet.Cells[row, 5].Value = g.SoDT;
-                    worksheet.Cells[row, 6].Value = g.Email;
-                    worksheet.Cells[row, 7].Value = g.HocHam;
-                    worksheet.Cells[row, 8].Value = g.HocVi;
-                    worksheet.Cells[row, 9].Value = g.ChuyenNganh;
-                    row++;
-                }
-
-                worksheet.Cells[worksheet.Dimension.Address].AutoFitColumns();
-                var stream = new MemoryStream(package.GetAsByteArray());
-                string fileName = $"DanhSachGiangVien_{DateTime.Now:yyyyMMddHHmmss}.xlsx";
-
-                return File(stream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
-            }
+            byte[] noiDung = ExcelHelper.TaoFile("DanhSachGiangVien", tieuDe, cacDong);
+            return File(noiDung, ExcelHelper.ContentTypeXlsx, "DanhSachGiangVien_" + DateTime.Now.ToString("yyyyMMddHHmmss") + ".xlsx");
         }
     }
 }

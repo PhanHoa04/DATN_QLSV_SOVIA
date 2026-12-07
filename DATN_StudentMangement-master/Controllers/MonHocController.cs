@@ -1,106 +1,198 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
+using System.Data.Entity.Infrastructure;
 using System.Linq;
 using System.Web;
 using System.Web.Mvc;
+using DATN_StudentMangement.Filters;
+using DATN_StudentMangement.Helpers;
 using DATN_StudentMangement.Models;
 using OfficeOpenXml;
 
 namespace DATN_StudentMangement.Controllers
 {
+    [YeuCauQuyen(HangSo.Quyen.Admin)]
     public class MonHocController : BaseController
     {
-        private QuanLiSinhVien_SOVIAEntities db = new QuanLiSinhVien_SOVIAEntities();
-
         public ActionResult Index()
         {
-            if (Session["Quyen"] == null || Session["Quyen"].ToString() != "Admin") return RedirectToAction("DangNhap", "HeThong");
-
-            ViewBag.NextMaMH = GenerateNewMaMH();
-            return View(db.Monhocs.ToList());
-        }
-
-        private string GenerateNewMaMH()
-        {
-            var lastMonHoc = db.Monhocs.OrderByDescending(m => m.MaMH).FirstOrDefault();
-            if (lastMonHoc == null || string.IsNullOrEmpty(lastMonHoc.MaMH)) return "MH001";
-            string digits = new string(lastMonHoc.MaMH.Where(char.IsDigit).ToArray());
-            if (string.IsNullOrEmpty(digits)) return lastMonHoc.MaMH + "1";
-            string prefix = lastMonHoc.MaMH.Substring(0, lastMonHoc.MaMH.Length - digits.Length);
-            if (int.TryParse(digits, out int number)) return prefix + (number + 1).ToString("D" + digits.Length);
-            return lastMonHoc.MaMH + "_new";
+            ViewBag.NextMaMH = SinhMaHelper.MaMHKeTiep(db);
+            return View(db.Monhocs.OrderBy(m => m.MaMH).ToList());
         }
 
         [HttpPost]
-        public ActionResult LuuThongTin(Monhoc model)
+        [ValidateAntiForgeryToken]
+        public ActionResult LuuThongTin(MonHocForm form)
         {
-            if (Session["Quyen"] == null || Session["Quyen"].ToString() != "Admin") return RedirectToAction("DangNhap", "HeThong");
-
-            var monHoc = db.Monhocs.FirstOrDefault(m => m.MaMH == model.MaMH);
-            if (monHoc != null)
+            // ModelState.IsValid đã gồm kiểm tra tổng tỷ lệ TX1 + TX2 + Thi = 100 (MonHocForm.Validate).
+            if (!ModelState.IsValid)
             {
-                monHoc.TenMH = model.TenMH;
-                monHoc.SoTinChi = model.SoTinChi;
-                monHoc.TyLeTX1 = model.TyLeTX1;
-                monHoc.TyLeTX2 = model.TyLeTX2;
-                monHoc.TyLeThi = model.TyLeThi;
-                TempData["ThongBao"] = "Cập nhật môn học thành công.";
+                BaoLoi(LoiModelState());
+                return RedirectToAction("Index");
+            }
+
+            bool laSua = form.CheDo == CheDoForm.Sua;
+            Monhoc monHoc;
+            if (laSua)
+            {
+                monHoc = string.IsNullOrEmpty(form.MaMH) ? null : db.Monhocs.Find(form.MaMH);
+                if (monHoc == null)
+                {
+                    BaoLoi("Không tìm thấy môn học cần cập nhật.");
+                    return RedirectToAction("Index");
+                }
             }
             else
             {
-                model.MaMH = GenerateNewMaMH();
-                db.Monhocs.Add(model);
-                TempData["ThongBao"] = "Thêm mới môn học thành công.";
+                monHoc = new Monhoc { MaMH = SinhMaHelper.MaMHKeTiep(db) };
+                db.Monhocs.Add(monHoc);
             }
-            db.SaveChanges();
+
+            bool doiTyLe = laSua && (monHoc.TyLeTX1 != form.TyLeTX1 || monHoc.TyLeTX2 != form.TyLeTX2 || monHoc.TyLeThi != form.TyLeThi);
+
+            monHoc.TenMH = form.TenMH.Trim();
+            monHoc.SoTinChi = form.SoTinChi.Value;
+            monHoc.TyLeTX1 = form.TyLeTX1;
+            monHoc.TyLeTX2 = form.TyLeTX2;
+            monHoc.TyLeThi = form.TyLeThi;
+
+            // Đổi tỷ lệ → tính lại điểm tổng kết của các lớp chưa khóa thuộc môn này (dùng chung 1 công thức).
+            if (doiTyLe)
+            {
+                var dsDiem = db.ChiTietLopHPs.Where(c => c.LopHP.MaMH == monHoc.MaMH && c.LopHP.TrangThai != HangSo.TrangThaiLop.DaKhoa).ToList();
+                foreach (var ct in dsDiem) DiemHelper.CapNhatTongKet(ct, monHoc);
+            }
+
+            try
+            {
+                db.SaveChanges();
+            }
+            catch (DbUpdateException ex)
+            {
+                System.Diagnostics.Trace.TraceError("Lưu môn học lỗi: {0}", ex);
+                BaoLoi("Không lưu được môn học. Vui lòng thử lại.");
+                return RedirectToAction("Index");
+            }
+
+            ThongBao(laSua ? "Cập nhật môn học thành công." : "Thêm mới môn học thành công. Mã môn: " + monHoc.MaMH + ".");
             return RedirectToAction("Index");
         }
 
+        /// <summary>
+        /// Import môn học. Cột: 1 Tên môn, 2 Số tín chỉ, 3 Tỷ lệ TX1, 4 Tỷ lệ TX2, 5 Tỷ lệ thi.
+        /// Có dòng lỗi thì không nhập dòng nào và báo lỗi theo từng dòng.
+        /// </summary>
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public ActionResult ImportExcel(HttpPostedFileBase fileExcel)
         {
-            if (Session["Quyen"] == null || Session["Quyen"].ToString() != "Admin")
-                return RedirectToAction("DangNhap", "HeThong");
-
-            int soLuongThanhCong = 0;
-
-            if (fileExcel != null && fileExcel.ContentLength > 0)
+            string loi = ExcelHelper.KiemTraFile(fileExcel);
+            if (loi != null)
             {
-                ExcelPackage.License.SetNonCommercialPersonal("DATN_SOVIA");
+                BaoLoi(loi);
+                return RedirectToAction("Index");
+            }
 
-                using (var package = new ExcelPackage(fileExcel.InputStream))
+            ExcelPackage package;
+            var ws = ExcelHelper.MoSheetDau(fileExcel, out package, out loi);
+            using (package)
+            {
+                if (ws == null)
                 {
-                    var worksheet = package.Workbook.Worksheets.FirstOrDefault();
-                    if (worksheet != null)
+                    BaoLoi(loi);
+                    return RedirectToAction("Index");
+                }
+
+                var dsLoi = new List<string>();
+                var dsMoi = new List<Monhoc>();
+                var tenTrongFile = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var tenDaCo = new HashSet<string>(db.Monhocs.Select(m => m.TenMH).Where(t => t != null).ToList(), StringComparer.OrdinalIgnoreCase);
+
+                for (int row = 2; row <= ws.Dimension.End.Row; row++)
+                {
+                    string tenMH = ExcelHelper.LayChuoi(ws, row, 1);
+                    int? soTC, t1, t2, tThi;
+                    bool soTCOk = ExcelHelper.DocSoNguyen(ws, row, 2, out soTC);
+                    bool t1Ok = ExcelHelper.DocSoNguyen(ws, row, 3, out t1);
+                    bool t2Ok = ExcelHelper.DocSoNguyen(ws, row, 4, out t2);
+                    bool tThiOk = ExcelHelper.DocSoNguyen(ws, row, 5, out tThi);
+
+                    if (tenMH == "" && soTC == null && t1 == null && t2 == null && tThi == null && soTCOk && t1Ok && t2Ok && tThiOk) continue; // dòng trống
+
+                    var loiDong = new List<string>();
+                    if (tenMH == "") loiDong.Add("thiếu tên môn học");
+                    else if (tenMH.Length > 100) loiDong.Add("tên môn học quá 100 ký tự");
+                    else if (!tenTrongFile.Add(tenMH)) loiDong.Add("tên môn bị trùng với một dòng khác trong tệp");
+                    else if (tenDaCo.Contains(tenMH)) loiDong.Add("môn học đã tồn tại trong hệ thống");
+
+                    if (!soTCOk) loiDong.Add("số tín chỉ không phải số nguyên");
+                    else if (soTC.HasValue && (soTC.Value < 1 || soTC.Value > 10)) loiDong.Add("số tín chỉ phải từ 1 đến 10");
+
+                    if (!t1Ok || !t2Ok || !tThiOk)
                     {
-                        int rowCount = worksheet.Dimension.Rows;
-                        for (int row = 2; row <= rowCount; row++)
-                        {
-                            string tenMH = worksheet.Cells[row, 1].Text?.Trim();
-                            string soTCStr = worksheet.Cells[row, 2].Text?.Trim();
-                            string tyLeTX1Str = worksheet.Cells[row, 3].Text?.Trim();
-                            string tyLeTX2Str = worksheet.Cells[row, 4].Text?.Trim();
-                            string tyLeThiStr = worksheet.Cells[row, 5].Text?.Trim();
+                        loiDong.Add("tỷ lệ điểm phải là số nguyên");
+                    }
+                    else if (t1 == null && t2 == null && tThi == null)
+                    {
+                        t1 = HangSo.TyLeTX1MacDinh; t2 = HangSo.TyLeTX2MacDinh; tThi = HangSo.TyLeThiMacDinh;
+                    }
+                    else if (t1 == null || t2 == null || tThi == null)
+                    {
+                        loiDong.Add("phải nhập đủ cả 3 tỷ lệ TX1, TX2, Thi (hoặc để trống cả 3 để dùng mặc định "
+                                    + HangSo.TyLeTX1MacDinh + "/" + HangSo.TyLeTX2MacDinh + "/" + HangSo.TyLeThiMacDinh + ")");
+                    }
+                    else if (t1 < 0 || t2 < 0 || tThi < 0 || t1 + t2 + tThi != 100)
+                    {
+                        loiDong.Add("tổng tỷ lệ TX1 + TX2 + Thi phải bằng 100 (đang là " + (t1 + t2 + tThi) + ")");
+                    }
 
-                            if (!string.IsNullOrEmpty(tenMH))
-                            {
-                                var mh = new Monhoc();
-                                mh.MaMH = GenerateNewMaMH();
-                                mh.TenMH = tenMH;
-                                mh.SoTinChi = int.TryParse(soTCStr, out int tc) ? tc : 3;
-                                mh.TyLeTX1 = int.TryParse(tyLeTX1Str, out int t1) ? t1 : 15;
-                                mh.TyLeTX2 = int.TryParse(tyLeTX2Str, out int t2) ? t2 : 15;
-                                mh.TyLeThi = int.TryParse(tyLeThiStr, out int tt) ? tt : 70;
+                    if (loiDong.Count > 0)
+                    {
+                        dsLoi.Add("Dòng " + row + ": " + string.Join("; ", loiDong) + ".");
+                        continue;
+                    }
 
-                                db.Monhocs.Add(mh);
-                                db.SaveChanges();
-                                soLuongThanhCong++;
-                            }
-                        }
+                    dsMoi.Add(new Monhoc
+                    {
+                        MaMH = SinhMaHelper.MaMHKeTiep(db, dsMoi.Count),
+                        TenMH = tenMH,
+                        SoTinChi = soTC ?? HangSo.SoTinChiMacDinh,
+                        TyLeTX1 = t1,
+                        TyLeTX2 = t2,
+                        TyLeThi = tThi
+                    });
+                }
+
+                if (dsLoi.Count > 0)
+                {
+                    TempData["DanhSachLoi"] = dsLoi.Take(30).ToList();
+                    BaoLoi("Chưa nhập môn học nào vì tệp có " + dsLoi.Count + " dòng lỗi. Hãy sửa các dòng dưới đây rồi nhập lại.");
+                    return RedirectToAction("Index");
+                }
+                if (dsMoi.Count == 0)
+                {
+                    BaoLoi("Tệp Excel không có dòng dữ liệu nào.");
+                    return RedirectToAction("Index");
+                }
+
+                using (var tran = db.Database.BeginTransaction())
+                {
+                    try
+                    {
+                        db.Monhocs.AddRange(dsMoi);
+                        db.SaveChanges();
+                        tran.Commit();
+                    }
+                    catch (Exception ex)
+                    {
+                        tran.Rollback();
+                        System.Diagnostics.Trace.TraceError("Import môn học lỗi: {0}", ex);
+                        BaoLoi("Lỗi khi lưu dữ liệu, chưa có môn học nào được thêm. Vui lòng thử lại.");
+                        return RedirectToAction("Index");
                     }
                 }
-                TempData["ThongBao"] = $"Đã xử lý thành công {soLuongThanhCong} môn học từ tệp Excel.";
+
+                ThongBao("Đã thêm thành công " + dsMoi.Count + " môn học từ tệp Excel.");
             }
             return RedirectToAction("Index");
         }
@@ -108,55 +200,43 @@ namespace DATN_StudentMangement.Controllers
         [HttpGet]
         public ActionResult XuatExcel()
         {
-            if (Session["Quyen"] == null || Session["Quyen"].ToString() != "Admin")
-                return RedirectToAction("DangNhap", "HeThong");
+            var dsMonHoc = db.Monhocs.OrderBy(m => m.MaMH).ToList();
+            string[] tieuDe = { "Mã môn học", "Tên môn học", "Số tín chỉ", "Tỷ lệ TX1 (%)", "Tỷ lệ TX2 (%)", "Tỷ lệ Thi (%)" };
+            var cacDong = dsMonHoc.Select(mh => new object[] { mh.MaMH, mh.TenMH, mh.SoTinChi, mh.TyLeTX1, mh.TyLeTX2, mh.TyLeThi });
 
-            var dsMonHoc = db.Monhocs.ToList();
-
-            ExcelPackage.License.SetNonCommercialPersonal("DATN_SOVIA");
-            using (var package = new ExcelPackage())
-            {
-                var worksheet = package.Workbook.Worksheets.Add("DanhSachMonHoc");
-
-                worksheet.Cells[1, 1].Value = "Mã môn học";
-                worksheet.Cells[1, 2].Value = "Tên môn học";
-                worksheet.Cells[1, 3].Value = "Số tín chỉ";
-                worksheet.Cells[1, 4].Value = "Tỷ lệ TX1 (%)";
-                worksheet.Cells[1, 5].Value = "Tỷ lệ TX2 (%)";
-                worksheet.Cells[1, 6].Value = "Tỷ lệ Thi (%)";
-
-                int row = 2;
-                foreach (var mh in dsMonHoc)
-                {
-                    worksheet.Cells[row, 1].Value = mh.MaMH;
-                    worksheet.Cells[row, 2].Value = mh.TenMH;
-                    worksheet.Cells[row, 3].Value = mh.SoTinChi;
-                    worksheet.Cells[row, 4].Value = mh.TyLeTX1;
-                    worksheet.Cells[row, 5].Value = mh.TyLeTX2;
-                    worksheet.Cells[row, 6].Value = mh.TyLeThi;
-                    row++;
-                }
-
-                worksheet.Cells[worksheet.Dimension.Address].AutoFitColumns();
-                var stream = new MemoryStream(package.GetAsByteArray());
-                string fileName = $"DanhSachMonHoc_{DateTime.Now:yyyyMMddHHmmss}.xlsx";
-
-                return File(stream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
-            }
+            byte[] noiDung = ExcelHelper.TaoFile("DanhSachMonHoc", tieuDe, cacDong);
+            return File(noiDung, ExcelHelper.ContentTypeXlsx, "DanhSachMonHoc_" + DateTime.Now.ToString("yyyyMMddHHmmss") + ".xlsx");
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public ActionResult Xoa(string id)
         {
-            if (Session["Quyen"] == null || Session["Quyen"].ToString() != "Admin") return RedirectToAction("DangNhap", "HeThong");
+            var mh = string.IsNullOrEmpty(id) ? null : db.Monhocs.Find(id);
+            if (mh == null)
+            {
+                BaoLoi("Không tìm thấy môn học cần xóa.");
+                return RedirectToAction("Index");
+            }
+            if (mh.LopHPs.Any())
+            {
+                BaoLoi("Không thể xóa vì môn học đã có lớp học phần.");
+                return RedirectToAction("Index");
+            }
+
             try
             {
-                var mh = db.Monhocs.Find(id);
-                if (mh != null) { db.Monhocs.Remove(mh); db.SaveChanges(); TempData["ThongBao"] = "Xóa môn học thành công."; }
+                db.Monhocs.Remove(mh);
+                db.SaveChanges();
             }
-            catch (Exception)
+            catch (DbUpdateException ex)
             {
-                TempData["Error"] = "Không thể xóa vì môn học đang có lớp học phần mở.";
+                System.Diagnostics.Trace.TraceError("Xóa môn học lỗi: {0}", ex);
+                BaoLoi("Không thể xóa môn học này do còn dữ liệu liên quan.");
+                return RedirectToAction("Index");
             }
+
+            ThongBao("Xóa môn học thành công.");
             return RedirectToAction("Index");
         }
     }

@@ -1,68 +1,70 @@
-@model IEnumerable<DATN_StudentMangement.Models.ChiTietLopHP>
+﻿@model IEnumerable<DATN_StudentMangement.Models.ChiTietLopHP>
 @{
     var lhp = ViewBag.LopHP as DATN_StudentMangement.Models.LopHP;
     ViewBag.Title = "Quản lý sinh viên lớp " + lhp.MaLHP;
     Layout = "~/Views/Shared/_Layout.cshtml";
 
-    bool isLocked = lhp.TrangThai == "Đã khóa";
-    bool isAdmin = Session["Quyen"] != null && Session["Quyen"].ToString() == "Admin";
-    bool isAuthorizedGV = Session["Quyen"] != null && Session["Quyen"].ToString() == "GiangVien" && Session["MaGV"]?.ToString() == lhp.MaGV;
-    bool canEditScores = isAdmin || isAuthorizedGV;
+    string quyen = Session[HangSo.SessionKey.Quyen] as string;
+    bool isLocked = lhp.TrangThai == HangSo.TrangThaiLop.DaKhoa;
+    bool isAdmin = quyen == HangSo.Quyen.Admin;
+    bool isAuthorizedGV = quyen == HangSo.Quyen.GiangVien && (Session[HangSo.SessionKey.MaGV] as string) == lhp.MaGV;
+    bool canEditScores = (isAdmin || isAuthorizedGV) && !isLocked;
     bool canManageStudents = isAdmin && !isLocked;
+
+    int siSoHienTai = ViewBag.SiSoHienTai ?? 0;
+    int? conTrong = lhp.SiSoToiDa.HasValue ? (int?)Math.Max(0, lhp.SiSoToiDa.Value - siSoHienTai) : null;
+    double? diemTB = ViewBag.DiemTrungBinh;
+    double? tyLeDat = ViewBag.TyLeDat;
 }
 
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
-
 <div class="card-custom">
-    @if (TempData["ThongBao"] != null)
-    {
-        <div class="alert alert-success alert-dismissible fade show" role="alert" id="thongBaoHeThong">
-            <i class="fa-solid fa-circle-check me-2"></i>@TempData["ThongBao"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    }
-    @if (TempData["Error"] != null)
-    {
-        <div class="alert alert-danger alert-dismissible fade show" role="alert" id="loiHeThong">
-            <i class="fa-solid fa-triangle-exclamation me-2"></i>@TempData["Error"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    }
+    @Html.Partial("_ThongBao")
 
     <div class="mb-4">
         <a href="@Url.Action("Index", "LopHP")" class="btn btn-outline-secondary mb-3">
             <i class="fa-solid fa-arrow-left"></i> Quay lại
         </a>
-        <h4 class="text-uppercase">Lớp: @lhp.Monhoc.TenMH (@lhp.MaLHP)</h4>
+        <h4 class="text-uppercase">Lớp: @(lhp.Monhoc != null ? lhp.Monhoc.TenMH : "") (@lhp.MaLHP)</h4>
         <p class="text-muted">
             Giảng viên: @(lhp.GiangVien != null ? lhp.GiangVien.HoTen : "Chưa phân công") |
             Kỳ: @lhp.HocKi | Năm: @lhp.NamHoc | Thứ: @lhp.Thu | Buổi: @lhp.Buoi |
+            Tỷ lệ điểm: TX1 @(lhp.Monhoc != null ? lhp.Monhoc.TyLeTX1 : null)% – TX2 @(lhp.Monhoc != null ? lhp.Monhoc.TyLeTX2 : null)% – Thi @(lhp.Monhoc != null ? lhp.Monhoc.TyLeThi : null)% |
             Trạng thái: <span class="badge @(isLocked ? "bg-danger" : "bg-success")">@lhp.TrangThai</span>
         </p>
+        @if (isLocked)
+        {
+            <div class="alert alert-secondary py-2 small mb-0">
+                <i class="fa-solid fa-lock me-1"></i> Lớp đã khóa: không thể sửa điểm hay thêm/xóa sinh viên.
+                @if (isAdmin)
+                {
+                    <text>Admin có thể mở khóa lớp ở trang danh sách lớp học phần.</text>
+                }
+            </div>
+        }
     </div>
 
     <div class="row mb-4">
         <div class="col-md-4">
             <div class="card border-0 shadow-sm rounded-3">
                 <div class="card-body p-3">
-                    <div class="text-muted small fw-bold mb-1">Tổng sinh viên</div>
-                    <h4 class="mb-0 text-primary"><i class="fa-solid fa-user-group me-2"></i>@ViewBag.TongSinhVien</h4>
+                    <div class="text-muted small fw-bold mb-1">Sĩ số</div>
+                    <h4 class="mb-0 text-primary"><i class="fa-solid fa-user-group me-2"></i>@(siSoHienTai + (lhp.SiSoToiDa.HasValue ? " / " + lhp.SiSoToiDa.Value : ""))</h4>
                 </div>
             </div>
         </div>
         <div class="col-md-4">
             <div class="card border-0 shadow-sm rounded-3">
                 <div class="card-body p-3">
-                    <div class="text-muted small fw-bold mb-1">Điểm TB</div>
-                    <h4 class="mb-0 text-success"><i class="fa-solid fa-arrow-trend-up me-2"></i>@ViewBag.DiemTrungBinh</h4>
+                    <div class="text-muted small fw-bold mb-1">Điểm TB (@ViewBag.SoSVCoDiem SV đã có điểm)</div>
+                    <h4 class="mb-0 text-success"><i class="fa-solid fa-arrow-trend-up me-2"></i>@(diemTB.HasValue ? DiemHelper.HienThi(diemTB) : "—")</h4>
                 </div>
             </div>
         </div>
         <div class="col-md-4">
             <div class="card border-0 shadow-sm rounded-3">
                 <div class="card-body p-3">
-                    <div class="text-muted small fw-bold mb-1">Tỷ lệ đạt</div>
-                    <h4 class="mb-0 text-warning"><i class="fa-solid fa-award me-2"></i>@ViewBag.TyLeDat%</h4>
+                    <div class="text-muted small fw-bold mb-1">Tỷ lệ đạt (tổng kết ≥ @HangSo.DiemDat)</div>
+                    <h4 class="mb-0 text-warning"><i class="fa-solid fa-award me-2"></i>@(tyLeDat.HasValue ? DiemHelper.HienThi(tyLeDat) + "%" : "—")</h4>
                 </div>
             </div>
         </div>
@@ -73,14 +75,16 @@
             <a href="@Url.Action("XuatExcelSinhVien", "LopHP", new { id = lhp.MaLHP })" class="btn btn-outline-success">
                 <i class="fa-solid fa-file-export"></i> Xuất Excel
             </a>
-            @if (canEditScores && !isLocked)
+            @if (canEditScores)
             {
                 using (Html.BeginForm("ImportExcelSinhVien", "LopHP", FormMethod.Post, new { enctype = "multipart/form-data", @class = "d-inline-block" }))
                 {
+                    @Html.AntiForgeryToken()
                     <input type="hidden" name="maLHP" value="@lhp.MaLHP" />
-                    <input type="file" name="fileExcel" id="fileExcelLHP" style="display: none;" accept=".xlsx, .xls" onchange="this.form.submit()" />
-                    <button type="button" class="btn btn-success ms-1" onclick="document.getElementById('fileExcelLHP').click()">
-                        <i class="fa-solid fa-file-import"></i> Nhập từ Excel
+                    <input type="file" name="fileExcel" id="fileExcelLHP" style="display: none;" accept=".xlsx" onchange="this.form.submit()" />
+                    <button type="button" class="btn btn-success ms-1" onclick="document.getElementById('fileExcelLHP').click()"
+                            title="Cùng mẫu với file Xuất Excel. Cột: Mã SV | Họ tên | Số buổi vắng | TX1 | TX2 | Thi. Ô trống = giữ nguyên điểm cũ.@(isAdmin ? "" : " Giảng viên chỉ cập nhật điểm sinh viên đã có trong lớp.")">
+                        <i class="fa-solid fa-file-import"></i> Nhập điểm từ Excel
                     </button>
                 }
             }
@@ -105,7 +109,7 @@
                     <th style="width: 80px;">Thi</th>
                     <th style="width: 80px;">Tổng kết</th>
                     <th style="width: 80px;">Điểm chữ</th>
-                    @if (canEditScores && !isLocked || canManageStudents)
+                    @if (canEditScores || canManageStudents)
                     {
                         <th>Thao tác</th>
                     }
@@ -116,53 +120,46 @@
                 {
                     foreach (var item in Model)
                     {
-                        string diemChu = "";
-                        if (item.DiemTongKet.HasValue)
-                        {
-                            double dt = item.DiemTongKet.Value;
-                            if (dt >= 8.5) { diemChu = "A"; }
-                            else if (dt >= 8.0) { diemChu = "B+"; }
-                            else if (dt >= 7.0) { diemChu = "B"; }
-                            else if (dt >= 6.5) { diemChu = "C+"; }
-                            else if (dt >= 5.5) { diemChu = "C"; }
-                            else if (dt >= 5.0) { diemChu = "D+"; }
-                            else if (dt >= 4.0) { diemChu = "D"; }
-                            else { diemChu = "F"; }
-                        }
-
+                        string formId = "form_" + item.MaSV;
                         <tr>
                             <td class="text-center fw-bold">@item.MaSV</td>
-                            <td>@item.Sinhvien.HoTen</td>
+                            <td>@(item.Sinhvien != null ? item.Sinhvien.HoTen : "")</td>
                             <td>
-                                <input type="number" form="form_@item.MaSV" name="soBuoiVang" value="@item.SoBuoiVang" class="form-control form-control-sm text-center" @(!canEditScores || isLocked ? "disabled" : "") min="0" />
+                                <input type="number" form="@formId" name="soBuoiVang" value="@item.SoBuoiVang" class="form-control form-control-sm text-center" @(canEditScores ? "" : "disabled") min="0" step="1" />
                             </td>
                             <td>
-                                <input type="number" step="0.1" form="form_@item.MaSV" name="diemTX1" value="@(item.DiemTX1.HasValue ? item.DiemTX1.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "")" class="form-control form-control-sm text-center" @(!canEditScores || isLocked ? "disabled" : "") min="0" max="10" />
+                                <input type="number" step="0.01" form="@formId" name="diemTX1" value="@DiemHelper.HienThi(item.DiemTX1)" class="form-control form-control-sm text-center" @(canEditScores ? "" : "disabled") min="0" max="10" />
                             </td>
                             <td>
-                                <input type="number" step="0.1" form="form_@item.MaSV" name="diemTX2" value="@(item.DiemTX2.HasValue ? item.DiemTX2.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "")" class="form-control form-control-sm text-center" @(!canEditScores || isLocked ? "disabled" : "") min="0" max="10" />
+                                <input type="number" step="0.01" form="@formId" name="diemTX2" value="@DiemHelper.HienThi(item.DiemTX2)" class="form-control form-control-sm text-center" @(canEditScores ? "" : "disabled") min="0" max="10" />
                             </td>
                             <td>
-                                <input type="number" step="0.1" form="form_@item.MaSV" name="diemThi" value="@(item.DiemThi.HasValue ? item.DiemThi.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "")" class="form-control form-control-sm text-center" @(!canEditScores || isLocked ? "disabled" : "") min="0" max="10" />
+                                <input type="number" step="0.01" form="@formId" name="diemThi" value="@DiemHelper.HienThi(item.DiemThi)" class="form-control form-control-sm text-center" @(canEditScores ? "" : "disabled") min="0" max="10" />
                             </td>
-                            <td class="text-center fw-bold text-primary">@item.DiemTongKet</td>
-                            <td class="text-center fw-bold text-danger">@diemChu</td>
+                            <td class="text-center fw-bold text-primary">@DiemHelper.HienThi(item.DiemTongKet)</td>
+                            <td class="text-center fw-bold text-danger">@DiemHelper.DiemChu(item.DiemTongKet)</td>
 
-                            @if (canEditScores && !isLocked || canManageStudents)
+                            @if (canEditScores || canManageStudents)
                             {
                                 <td class="text-center">
                                     <div class="d-flex justify-content-center gap-1">
-                                        @if (canEditScores && !isLocked)
+                                        @if (canEditScores)
                                         {
-                                            <form id="form_@item.MaSV" action="@Url.Action("CapNhatDiem", "LopHP")" method="post" class="m-0">
+                                            using (Html.BeginForm("CapNhatDiem", "LopHP", FormMethod.Post, new { id = formId, @class = "m-0" }))
+                                            {
+                                                @Html.AntiForgeryToken()
                                                 <input type="hidden" name="maLHP" value="@item.MaLHP" />
                                                 <input type="hidden" name="maSV" value="@item.MaSV" />
-                                                <button type="submit" class="btn btn-sm btn-success"><i class="fa-solid fa-floppy-disk"></i></button>
-                                            </form>
+                                                <button type="submit" class="btn btn-sm btn-success" title="Lưu điểm"><i class="fa-solid fa-floppy-disk"></i></button>
+                                            }
                                         }
                                         @if (canManageStudents)
                                         {
-                                            <button type="button" class="btn btn-sm btn-danger" onclick="xoaSV('@item.MaSV')"><i class="fa-solid fa-user-minus"></i></button>
+                                            <button type="button" class="btn btn-sm btn-danger btn-xoa" title="Xóa khỏi lớp"
+                                                    data-form="#formXoaSV" data-field="maSV" data-id="@item.MaSV"
+                                                    data-confirm="Xóa sinh viên @item.MaSV khỏi lớp? Điểm của sinh viên trong lớp này cũng bị xóa.">
+                                                <i class="fa-solid fa-user-minus"></i>
+                                            </button>
                                         }
                                     </div>
                                 </td>
@@ -173,6 +170,7 @@
             </tbody>
         </table>
     </div>
+    <p class="small text-muted mt-2">Ô điểm để trống = chưa có điểm. Điểm tổng kết chỉ được tính khi đã có đủ TX1, TX2 và điểm thi (làm tròn 1 chữ số thập phân).</p>
 </div>
 
 @if (canManageStudents)
@@ -181,11 +179,12 @@
         <div class="modal-dialog modal-dialog-scrollable modal-lg">
             <div class="modal-content">
                 <div class="modal-header bg-light">
-                    <h5 class="modal-title">Thêm sinh viên vào lớp</h5>
+                    <h5 class="modal-title">Thêm sinh viên vào lớp @(conTrong.HasValue ? "(còn " + conTrong.Value + " chỗ trống)" : "")</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 @using (Html.BeginForm("ThemNhieuSinhVien", "LopHP", FormMethod.Post))
                 {
+                    @Html.AntiForgeryToken()
                     <input type="hidden" name="maLHP" value="@lhp.MaLHP" />
                     <div class="modal-body" style="height: 50vh; overflow-y: auto;">
                         <div class="mb-3 position-sticky top-0 bg-white pt-2 pb-2" style="z-index: 10;">
@@ -207,6 +206,7 @@
                         </div>
                     </div>
                     <div class="modal-footer bg-light">
+                        <span class="me-auto small text-muted" id="soDaChon">Đã chọn 0 sinh viên</span>
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
                         <button type="submit" class="btn btn-primary">Thêm đã chọn</button>
                     </div>
@@ -214,38 +214,24 @@
             </div>
         </div>
     </div>
-    <form id="formXoaSV" action="@Url.Action("XoaSinhVienKhoiLop", "LopHP")" method="post">
+    using (Html.BeginForm("XoaSinhVienKhoiLop", "LopHP", FormMethod.Post, new { id = "formXoaSV" }))
+    {
+        @Html.AntiForgeryToken()
         <input type="hidden" name="maLHP" value="@lhp.MaLHP" />
-        <input type="hidden" name="maSV" id="maSVXoa" />
-    </form>
+        <input type="hidden" name="maSV" />
+    }
 }
 
 @section scripts {
-    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
-    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
     <script>
         $(document).ready(function () {
-            $('#bangDiemLop').DataTable({
-                "language": {
-                    "sProcessing": "Đang xử lý...",
-                    "sLengthMenu": "Hiển thị _MENU_ mục",
-                    "sZeroRecords": "Không tìm thấy dòng nào phù hợp",
-                    "sInfo": "Đang xem _START_ đến _END_ trong tổng số _TOTAL_ mục",
-                    "sInfoEmpty": "Đang xem 0 đến 0 trong tổng số 0 mục",
-                    "sInfoFiltered": "(được lọc từ _MAX_ mục)",
-                    "sInfoPostFix": "",
-                    "sSearch": "Tìm kiếm:",
-                    "sUrl": "",
-                    "oPaginate": { "sFirst": "Đầu", "sPrevious": "Trước", "sNext": "Tiếp", "sLast": "Cuối" },
-                    "oAria": { "sSortAscending": ": Kích hoạt để sắp xếp cột tăng dần", "sSortDescending": ": Kích hoạt để sắp xếp cột giảm dần" }
-                }
-            });
-            if ($('#thongBaoHeThong').length > 0) { setTimeout(function () { $('#thongBaoHeThong').fadeOut('slow'); }, 3000); }
-            if ($('#loiHeThong').length > 0) { setTimeout(function () { $('#loiHeThong').fadeOut('slow'); }, 3000); }
+            $('#bangDiemLop').DataTable();
         });
 
-        function xoaSV(ma) { if (confirm("Xóa sinh viên " + ma + " khỏi lớp?")) { $('#maSVXoa').val(ma); $('#formXoaSV').submit(); } }
+        function capNhatSoDaChon() {
+            $('#soDaChon').text('Đã chọn ' + $('.sv-checkbox:checked').length + ' sinh viên');
+        }
+        $(document).on('change', '.sv-checkbox', capNhatSoDaChon);
 
         function filterStudents() {
             var input = document.getElementById("searchInput").value.toLowerCase();
@@ -262,6 +248,7 @@
             for (var i = 0; i < checkboxes.length; i++) {
                 if (checkboxes[i].closest('tr').style.display !== 'none') checkboxes[i].checked = source.checked;
             }
+            capNhatSoDaChon();
         }
     </script>
 }

@@ -2,24 +2,28 @@
 @{
     ViewBag.Title = "Quản lý Lớp học phần";
     Layout = "~/Views/Shared/_Layout.cshtml";
-    bool isAdmin = Session["Quyen"] != null && Session["Quyen"].ToString() == "Admin";
+    bool isAdmin = (Session[HangSo.SessionKey.Quyen] as string) == HangSo.Quyen.Admin;
+    var siSoHienTai = ViewBag.SiSoHienTai as Dictionary<string, int> ?? new Dictionary<string, int>();
+    int soLopQuaHan = ViewBag.SoLopQuaHan ?? 0;
 }
 
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
-
 <div class="card-custom">
-    @if (TempData["ThongBao"] != null)
+    @Html.Partial("_ThongBao")
+
+    @if (isAdmin && soLopQuaHan > 0)
     {
-        <div class="alert alert-success alert-dismissible fade show" role="alert" id="thongBaoHeThong">
-            <i class="fa-solid fa-circle-check me-2"></i>@TempData["ThongBao"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    }
-    @if (TempData["Error"] != null)
-    {
-        <div class="alert alert-danger alert-dismissible fade show" role="alert" id="loiHeThong">
-            <i class="fa-solid fa-triangle-exclamation me-2"></i>@TempData["Error"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <div class="alert alert-warning d-flex justify-content-between align-items-center">
+            <div>
+                <i class="fa-solid fa-clock me-2"></i>
+                Có <strong>@soLopQuaHan</strong> lớp đã quá hạn nộp điểm (kết thúc học kỳ + @HangSo.SoNgayHanNhapDiem ngày) nhưng chưa khóa.
+            </div>
+            @using (Html.BeginForm("KhoaLopQuaHan", "LopHP", FormMethod.Post, new { @class = "m-0" }))
+            {
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Khóa tất cả các lớp đã quá hạn nộp điểm?');">
+                    <i class="fa-solid fa-lock"></i> Khóa các lớp quá hạn
+                </button>
+            }
         </div>
     }
 
@@ -75,6 +79,7 @@
                 <th>Kỳ/Năm học</th>
                 <th>Thứ</th>
                 <th>Buổi</th>
+                <th>Sĩ số</th>
                 <th>Trạng thái</th>
                 <th>Thao tác</th>
             </tr>
@@ -82,31 +87,51 @@
         <tbody>
             @foreach (var item in Model)
             {
+                bool daKhoa = item.TrangThai == HangSo.TrangThaiLop.DaKhoa;
+                int soSV = siSoHienTai.ContainsKey(item.MaLHP) ? siSoHienTai[item.MaLHP] : 0;
                 <tr>
                     <td class="text-center">@item.MaLHP</td>
-                    <td>@item.Monhoc.TenMH</td>
+                    <td>@(item.Monhoc != null ? item.Monhoc.TenMH : "")</td>
                     <td>@(item.GiangVien != null ? item.GiangVien.HoTen : "")</td>
                     <td class="text-center">@item.HocKi (@item.NamHoc)</td>
                     <td class="text-center">@item.Thu</td>
                     <td class="text-center">@item.Buoi</td>
+                    <td class="text-center @(item.SiSoToiDa.HasValue && soSV >= item.SiSoToiDa.Value ? "text-danger fw-bold" : "")">@soSV/@(item.SiSoToiDa.HasValue ? item.SiSoToiDa.Value.ToString() : "–")</td>
                     <td class="text-center">
-                        <span class="badge @(item.TrangThai == "Mở đăng ký" ? "bg-success" : (item.TrangThai == "Đã khóa" ? "bg-danger" : "bg-warning"))">
+                        <span class="badge @(item.TrangThai == HangSo.TrangThaiLop.MoDangKy ? "bg-success" : (daKhoa ? "bg-danger" : "bg-warning"))">
                             @item.TrangThai
                         </span>
                     </td>
-                    <td class="text-center">
+                    <td class="text-center text-nowrap">
                         <a href="@Url.Action("DanhSachSinhVien", new { id = item.MaLHP })" class="btn btn-sm btn-info" title="Danh sách sinh viên">
                             <i class="fa-solid fa-users"></i>
                         </a>
 
-                        @if (isAdmin && item.TrangThai != "Đã khóa")
+                        @if (isAdmin && !daKhoa)
                         {
-                            <button class="btn btn-sm btn-warning ms-1" onclick="moFormSua('@item.MaLHP','@item.MaMH','@item.MaGV','@item.NamHoc','@item.HocKi','@item.Thu','@item.Buoi','@item.SiSoToiDa')">
+                            <button type="button" class="btn btn-sm btn-warning ms-1 btn-sua" title="Sửa"
+                                    data-ma="@item.MaLHP" data-mamh="@item.MaMH" data-magv="@item.MaGV"
+                                    data-namhoc="@item.NamHoc" data-hocki="@item.HocKi" data-thu="@item.Thu"
+                                    data-buoi="@item.Buoi" data-siso="@item.SiSoToiDa">
                                 <i class="fa-solid fa-pen"></i>
                             </button>
-                            <a href="@Url.Action("Xoa", "LopHP", new { id = item.MaLHP })" class="btn btn-sm btn-danger ms-1" onclick="return confirm('Xác nhận xóa lớp này?')">
+                            <button type="button" class="btn btn-sm btn-secondary ms-1 btn-xoa" title="Khóa lớp"
+                                    data-form="#formKhoa" data-id="@item.MaLHP"
+                                    data-confirm="Khóa lớp @item.MaLHP? Sau khi khóa, giảng viên không thể sửa điểm.">
+                                <i class="fa-solid fa-lock"></i>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-danger ms-1 btn-xoa" title="Xóa"
+                                    data-id="@item.MaLHP" data-confirm="Xác nhận xóa lớp @item.MaLHP? (Chỉ xóa được lớp chưa có sinh viên)">
                                 <i class="fa-solid fa-trash"></i>
-                            </a>
+                            </button>
+                        }
+                        @if (isAdmin && daKhoa)
+                        {
+                            <button type="button" class="btn btn-sm btn-outline-success ms-1 btn-xoa" title="Mở khóa lớp"
+                                    data-form="#formMoKhoa" data-id="@item.MaLHP"
+                                    data-confirm="Mở khóa lớp @item.MaLHP để sửa thông tin / nhập lại điểm?">
+                                <i class="fa-solid fa-lock-open"></i>
+                            </button>
                         }
                     </td>
                 </tr>
@@ -122,14 +147,16 @@
             <div class="modal-content">
                 @using (Html.BeginForm("LuuThongTin", "LopHP", FormMethod.Post))
                 {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" id="CheDo" name="CheDo" value="them" />
                     <div class="modal-header bg-light">
                         <h5 class="modal-title" id="titleModal">Thông tin lớp học phần</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                     </div>
                     <div class="modal-body row">
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Mã lớp học phần</label>
-                            <input type="text" name="MaLHP" id="MaLHP" class="form-control bg-light" readonly required>
+                            <label class="form-label">Mã lớp học phần <span class="small text-muted" id="ghiChuMa"></span></label>
+                            <input type="text" name="MaLHP" id="MaLHP" class="form-control bg-light" readonly>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Môn học</label>
@@ -141,20 +168,19 @@
                             </select>
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Giảng viên hướng dẫn</label>
+                            <label class="form-label">Giảng viên phụ trách</label>
                             <select name="MaGV" id="MaGV" class="form-select">
                                 @foreach (var g in ViewBag.DSGiangVien)
                                 {
-                                    <option value="@g.MaGV">@g.HoTen</option>
+                                    <option value="@g.MaGV">@g.HoTen (@g.MaGV)</option>
                                 }
                             </select>
                         </div>
                         <div class="col-md-3 mb-3">
                             <label class="form-label">Năm học</label>
                             <select name="NamHoc" id="NamHoc" class="form-select" onchange="updateMaLHP()">
-                                @for (int i = 2024; i <= 2030; i++)
+                                @foreach (var n in ViewBag.DSNamHocChon)
                                 {
-                                    string n = $"{i}-{i + 1}";
                                     <option value="@n" @(n == ViewBag.CurrentNamHoc ? "selected" : "")>@n</option>
                                 }
                             </select>
@@ -171,25 +197,24 @@
                         <div class="col-md-4 mb-3">
                             <label class="form-label">Thứ</label>
                             <select name="Thu" id="Thu" class="form-select">
-                                <option value="Thứ 2">Thứ 2</option>
-                                <option value="Thứ 3">Thứ 3</option>
-                                <option value="Thứ 4">Thứ 4</option>
-                                <option value="Thứ 5">Thứ 5</option>
-                                <option value="Thứ 6">Thứ 6</option>
-                                <option value="Thứ 7">Thứ 7</option>
-                                <option value="Chủ nhật">Chủ nhật</option>
+                                @foreach (var t in ViewBag.DSThu)
+                                {
+                                    <option value="@t">@t</option>
+                                }
                             </select>
                         </div>
                         <div class="col-md-4 mb-3">
                             <label class="form-label">Buổi học</label>
                             <select name="Buoi" id="Buoi" class="form-select">
-                                <option value="Sáng">Sáng</option>
-                                <option value="Chiều">Chiều</option>
+                                @foreach (var b in ViewBag.DSBuoi)
+                                {
+                                    <option value="@b">@b</option>
+                                }
                             </select>
                         </div>
                         <div class="col-md-4 mb-3">
                             <label class="form-label">Sĩ số tối đa</label>
-                            <input type="number" name="SiSoToiDa" id="SiSoToiDa" class="form-control" value="50">
+                            <input type="number" name="SiSoToiDa" id="SiSoToiDa" class="form-control" value="@HangSo.SiSoMacDinh" min="1" max="500" required>
                         </div>
                     </div>
                     <div class="modal-footer">
@@ -199,50 +224,32 @@
             </div>
         </div>
     </div>
+
+    using (Html.BeginForm("Xoa", "LopHP", FormMethod.Post, new { id = "formXoa" }))
+    {
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" />
+    }
+    using (Html.BeginForm("KhoaLop", "LopHP", FormMethod.Post, new { id = "formKhoa" }))
+    {
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" />
+    }
+    using (Html.BeginForm("MoKhoaLop", "LopHP", FormMethod.Post, new { id = "formMoKhoa" }))
+    {
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" />
+    }
 }
 
 @section scripts {
-    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
-    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
     <script>
         $(document).ready(function () {
-            $('#tableLHP').DataTable({
-                "language": {
-                    "sProcessing": "Đang xử lý...",
-                    "sLengthMenu": "Hiển thị _MENU_ mục",
-                    "sZeroRecords": "Không tìm thấy dòng nào phù hợp",
-                    "sInfo": "Đang xem _START_ đến _END_ trong tổng số _TOTAL_ mục",
-                    "sInfoEmpty": "Đang xem 0 đến 0 trong tổng số 0 mục",
-                    "sInfoFiltered": "(được lọc từ _MAX_ mục)",
-                    "sInfoPostFix": "",
-                    "sSearch": "Tìm kiếm:",
-                    "sUrl": "",
-                    "oPaginate": {
-                        "sFirst": "Đầu",
-                        "sPrevious": "Trước",
-                        "sNext": "Tiếp",
-                        "sLast": "Cuối"
-                    },
-                    "oAria": {
-                        "sSortAscending": ": Kích hoạt để sắp xếp cột tăng dần",
-                        "sSortDescending": ": Kích hoạt để sắp xếp cột giảm dần"
-                    }
-                } });
-            if ($('#thongBaoHeThong').length > 0) {
-                setTimeout(function () {
-                    $('#thongBaoHeThong').fadeOut('slow');
-                }, 3000);
-            }
-            if ($('#loiHeThong').length > 0) {
-                setTimeout(function () {
-                    $('#loiHeThong').fadeOut('slow');
-                }, 3000);
-            }
+            $('#tableLHP').DataTable({ order: [] });
         });
 
         function loc() {
-            window.location.href = '@Url.Action("Index")?namHoc=' + encodeURIComponent($('#fNamHoc').val()) + '&hocKi=' + encodeURIComponent($('#fHocKi').val()) + '&thu=' + encodeURIComponent($('#fThu').val());
+            window.location.href = '@Url.Action("Index")?namHoc=' + encodeURIComponent($('#fNamHoc').val() || '') + '&hocKi=' + encodeURIComponent($('#fHocKi').val() || '') + '&thu=' + encodeURIComponent($('#fThu').val() || '');
         }
 
         @if (isAdmin)
@@ -251,6 +258,7 @@
             var modal = new bootstrap.Modal(document.getElementById('modalLHP'));
             var isEditMode = false;
 
+            // Chỉ hiển thị mã dự kiến; mã thật do server sinh khi lưu.
             function updateMaLHP() {
                 if (isEditMode) return;
                 $.get('@Url.Action("GetNextMaLHP", "LopHP")', { namHoc: $('#NamHoc').val(), hocKi: $('#HocKi').val() }, function (res) {
@@ -258,31 +266,49 @@
                 });
             }
 
+            // Chọn giá trị cho ô chọn (select); nếu giá trị cũ không có trong danh sách thì thêm vào để không bị mất khi sửa.
+            function chonGiaTri(selector, giaTri) {
+                var sel = $(selector);
+                if (giaTri && sel.find('option').filter(function () { return this.value === giaTri; }).length === 0) {
+                    var opt = document.createElement('option');
+                    opt.value = giaTri;
+                    opt.text = giaTri;
+                    sel.append(opt);
+                }
+                sel.val(giaTri);
+            }
+
             function moFormThem() {
                 isEditMode = false;
-                $('#titleModal').text("Tạo lớp học phần mới");
-                $('#MaLHP').val("@ViewBag.DefaultMaLHP");
-                $('#NamHoc').val("@ViewBag.CurrentNamHoc");
-                $('#HocKi').val("@ViewBag.CurrentHocKi");
-                $('#Thu').val("Thứ 2");
-                $('#Buoi').val("Sáng");
-                $('#SiSoToiDa').val("50");
+                $('#CheDo').val('them');
+                $('#titleModal').text('Tạo lớp học phần mới');
+                $('#ghiChuMa').text('(dự kiến – tự sinh khi lưu)');
+                $('#MaLHP').val(@Html.Raw(Json.Encode((string)ViewBag.DefaultMaLHP)));
+                $('#NamHoc').val(@Html.Raw(Json.Encode((string)ViewBag.CurrentNamHoc)));
+                $('#HocKi').val(@Html.Raw(Json.Encode((string)ViewBag.CurrentHocKi)));
+                $('#Thu').prop('selectedIndex', 0);
+                $('#Buoi').prop('selectedIndex', 0);
+                $('#SiSoToiDa').val('@HangSo.SiSoMacDinh');
+                updateMaLHP();
                 modal.show();
             }
 
-            function moFormSua(ma, mh, gv, nh, hk, thu, buoi, ss) {
+            $(document).on('click', '.btn-sua', function () {
+                var el = this;
                 isEditMode = true;
-                $('#titleModal').text("Cập nhật lớp học phần");
-                $('#MaLHP').val(ma);
-                $('#MaMH').val(mh);
-                $('#MaGV').val(gv);
-                $('#NamHoc').val(nh);
-                $('#HocKi').val(hk);
-                $('#Thu').val(thu);
-                $('#Buoi').val(buoi);
-                $('#SiSoToiDa').val(ss);
+                $('#CheDo').val('sua');
+                $('#titleModal').text('Cập nhật lớp học phần');
+                $('#ghiChuMa').text('');
+                $('#MaLHP').val(layData(el, 'ma'));
+                chonGiaTri('#MaMH', layData(el, 'mamh'));
+                chonGiaTri('#MaGV', layData(el, 'magv'));
+                chonGiaTri('#NamHoc', layData(el, 'namhoc'));
+                chonGiaTri('#HocKi', layData(el, 'hocki'));
+                chonGiaTri('#Thu', layData(el, 'thu'));
+                chonGiaTri('#Buoi', layData(el, 'buoi'));
+                $('#SiSoToiDa').val(layData(el, 'siso') || '@HangSo.SiSoMacDinh');
                 modal.show();
-            }
+            });
             </text>
         }
     </script>

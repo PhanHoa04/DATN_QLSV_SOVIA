@@ -1,463 +1,639 @@
-using DATN_StudentMangement.Models;
-using OfficeOpenXml;
 using System;
 using System.Collections.Generic;
-using System.IO;
+using System.Data.Entity;
+using System.Data.Entity.Infrastructure;
 using System.Linq;
 using System.Web;
 using System.Web.Mvc;
+using DATN_StudentMangement.Filters;
+using DATN_StudentMangement.Helpers;
+using DATN_StudentMangement.Models;
+using OfficeOpenXml;
 
 namespace DATN_StudentMangement.Controllers
 {
-    public class LopHPController : Controller
+    // Mặc định: Admin và Giảng viên. Các action chỉ dành cho Admin gắn thêm [YeuCauQuyen(HangSo.Quyen.Admin)]
+    // (bộ lọc ở cấp action thay thế bộ lọc ở cấp controller).
+    [YeuCauQuyen(HangSo.Quyen.Admin, HangSo.Quyen.GiangVien)]
+    public class LopHPController : BaseController
     {
-        private QuanLiSinhVien_SOVIAEntities db = new QuanLiSinhVien_SOVIAEntities();
-
         public ActionResult Index(string namHoc, string hocKi, string thu)
         {
-            if (Session["Quyen"] == null) return RedirectToAction("DangNhap", "HeThong");
+            // Không còn tự khóa lớp (ghi DB) trong request GET: Admin chủ động khóa bằng nút "Khóa các lớp quá hạn".
+            var query = db.LopHPs.Include(l => l.Monhoc).Include(l => l.GiangVien).AsQueryable();
 
-            AutoLockOldClasses();
-
-            string quyen = Session["Quyen"].ToString();
-            var query = db.LopHPs.AsQueryable();
-
-            ViewBag.DSNamHoc = db.LopHPs.Select(l => l.NamHoc).Distinct().OrderByDescending(n => n).ToList();
-            ViewBag.DSHocKi = new List<string> { "Kỳ 1", "Kỳ Xuân", "Kỳ 2", "Kỳ Hè" };
-            ViewBag.DSThu = new List<string> { "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật" };
-            ViewBag.DSMonHoc = db.Monhocs.ToList();
-            ViewBag.DSGiangVien = db.GiangViens.ToList();
-
-            var current = GetCurrentAcademicInfo();
-            ViewBag.CurrentNamHoc = current.NamHoc;
-            ViewBag.CurrentHocKi = current.HocKi;
-            ViewBag.DefaultMaLHP = GenerateMaLHP(current.NamHoc, current.HocKi);
-
-            string currentThu = GetCurrentDayOfWeek();
-
-            if (quyen == "GiangVien")
+            if (LaGiangVien)
             {
-                string maGV = Session["MaGV"].ToString();
+                string maGV = MaGVHienTai;
                 query = query.Where(l => l.MaGV == maGV);
             }
-
-            ViewBag.SelectedNamHoc = namHoc;
-            ViewBag.SelectedHocKi = hocKi;
-            ViewBag.SelectedThu = thu;
 
             if (!string.IsNullOrEmpty(namHoc)) query = query.Where(l => l.NamHoc == namHoc);
             if (!string.IsNullOrEmpty(hocKi)) query = query.Where(l => l.HocKi == hocKi);
             if (!string.IsNullOrEmpty(thu)) query = query.Where(l => l.Thu == thu);
 
-            return View(query.ToList());
-        }
+            var dsLop = query.OrderByDescending(l => l.NamHoc).ThenBy(l => l.MaLHP).ToList();
 
-        private string GetCurrentDayOfWeek()
-        {
-            switch (DateTime.Now.DayOfWeek)
+            var namHocTrongDB = db.LopHPs.Select(l => l.NamHoc).Distinct().ToList();
+            ViewBag.DSNamHoc = namHocTrongDB.Where(n => !string.IsNullOrEmpty(n)).OrderByDescending(n => n).ToList();
+            ViewBag.DSHocKi = HangSo.HocKy.TatCa;
+            ViewBag.DSThu = HangSo.DanhSachThu;
+            ViewBag.DSBuoi = HangSo.DanhSachBuoi;
+
+            var current = HocKyHelper.HocKyHienTai(DateTime.Now);
+            ViewBag.CurrentNamHoc = current.NamHoc;
+            ViewBag.CurrentHocKi = current.HocKi;
+            ViewBag.SelectedNamHoc = namHoc;
+            ViewBag.SelectedHocKi = hocKi;
+            ViewBag.SelectedThu = thu;
+
+            var maLop = dsLop.Select(l => l.MaLHP).ToList();
+            ViewBag.SiSoHienTai = db.ChiTietLopHPs.Where(c => maLop.Contains(c.MaLHP))
+                .GroupBy(c => c.MaLHP)
+                .Select(g => new { g.Key, SoLuong = g.Count() })
+                .ToDictionary(x => x.Key, x => x.SoLuong);
+
+            if (LaAdmin)
             {
-                case DayOfWeek.Monday: return "Thứ 2";
-                case DayOfWeek.Tuesday: return "Thứ 3";
-                case DayOfWeek.Wednesday: return "Thứ 4";
-                case DayOfWeek.Thursday: return "Thứ 5";
-                case DayOfWeek.Friday: return "Thứ 6";
-                case DayOfWeek.Saturday: return "Thứ 7";
-                case DayOfWeek.Sunday: return "Chủ nhật";
-                default: return "";
+                ViewBag.DSMonHoc = db.Monhocs.OrderBy(m => m.TenMH).ToList();
+                ViewBag.DSGiangVien = db.GiangViens.OrderBy(g => g.HoTen).ToList();
+                ViewBag.DefaultMaLHP = SinhMaHelper.MaLHPKeTiep(db, current.NamHoc, current.HocKi);
+                ViewBag.DSNamHocChon = HocKyHelper.DanhSachNamHocChon(DateTime.Now)
+                    .Union(namHocTrongDB.Where(HocKyHelper.NamHocHopLe))
+                    .OrderBy(n => n).ToList();
+
+                var homNay = DateTime.Today;
+                ViewBag.SoLopQuaHan = db.LopHPs.Where(l => l.TrangThai != HangSo.TrangThaiLop.DaKhoa).ToList()
+                    .Count(l => HocKyHelper.QuaHanNhapDiem(l, homNay));
             }
+
+            return View(dsLop);
         }
 
         [HttpPost]
-        public ActionResult LuuThongTin(LopHP model)
+        [YeuCauQuyen(HangSo.Quyen.Admin)]
+        [ValidateAntiForgeryToken]
+        public ActionResult LuuThongTin(LopHPForm form)
         {
-            if (Session["Quyen"] == null || Session["Quyen"].ToString() != "Admin") return RedirectToAction("DangNhap", "HeThong");
-
-            if (!string.IsNullOrEmpty(model.MaGV))
+            if (!ModelState.IsValid)
             {
-                var conflict = db.LopHPs.FirstOrDefault(l =>
-                    l.MaGV == model.MaGV &&
-                    l.NamHoc == model.NamHoc &&
-                    l.HocKi == model.HocKi &&
-                    l.Thu == model.Thu &&
-                    l.Buoi == model.Buoi &&
-                    l.TrangThai != "Đã khóa" &&
-                    l.MaLHP != model.MaLHP);
+                BaoLoi(LoiModelState());
+                return RedirectToAction("Index");
+            }
+            if (!HocKyHelper.NamHocHopLe(form.NamHoc) || !HocKyHelper.HocKiHopLe(form.HocKi)
+                || !HangSo.DanhSachThu.Contains(form.Thu) || !HangSo.DanhSachBuoi.Contains(form.Buoi))
+            {
+                BaoLoi("Năm học, học kỳ, thứ hoặc buổi học không hợp lệ.");
+                return RedirectToAction("Index");
+            }
+            if (db.Monhocs.Find(form.MaMH) == null)
+            {
+                BaoLoi("Môn học không tồn tại.");
+                return RedirectToAction("Index");
+            }
+            if (!string.IsNullOrEmpty(form.MaGV) && db.GiangViens.Find(form.MaGV) == null)
+            {
+                BaoLoi("Giảng viên không tồn tại.");
+                return RedirectToAction("Index");
+            }
 
-                if (conflict != null)
+            bool laSua = form.CheDo == CheDoForm.Sua;
+            LopHP lhp = null;
+            if (laSua)
+            {
+                lhp = string.IsNullOrEmpty(form.MaLHP) ? null : db.LopHPs.Find(form.MaLHP);
+                if (lhp == null)
                 {
-                    TempData["Error"] = $"Giảng viên đã có lịch dạy lớp {conflict.MaLHP} vào {model.Thu} - {model.Buoi} (Kỳ {model.HocKi}, {model.NamHoc}). Không thể xếp lịch trùng.";
+                    BaoLoi("Không tìm thấy lớp học phần cần cập nhật.");
+                    return RedirectToAction("Index");
+                }
+                if (lhp.TrangThai == HangSo.TrangThaiLop.DaKhoa)
+                {
+                    BaoLoi("Lớp " + lhp.MaLHP + " đã khóa nên không thể sửa. Hãy mở khóa lớp trước.");
+                    return RedirectToAction("Index");
+                }
+                int soSVHienTai = lhp.ChiTietLopHPs.Count;
+                if (form.SiSoToiDa.Value < soSVHienTai)
+                {
+                    BaoLoi("Sĩ số tối đa không được nhỏ hơn số sinh viên hiện có trong lớp (" + soSVHienTai + ").");
                     return RedirectToAction("Index");
                 }
             }
 
-            var lhp = db.LopHPs.Find(model.MaLHP);
-            if (lhp != null)
+            // Kiểm tra trùng lịch giảng viên (bỏ qua chính lớp đang sửa và các lớp đã khóa).
+            if (!string.IsNullOrEmpty(form.MaGV))
             {
-                if (lhp.TrangThai != "Đã khóa")
+                string maHienTai = laSua ? lhp.MaLHP : "";
+                var conflict = db.LopHPs.FirstOrDefault(l =>
+                    l.MaGV == form.MaGV &&
+                    l.NamHoc == form.NamHoc &&
+                    l.HocKi == form.HocKi &&
+                    l.Thu == form.Thu &&
+                    l.Buoi == form.Buoi &&
+                    l.TrangThai != HangSo.TrangThaiLop.DaKhoa &&
+                    l.MaLHP != maHienTai);
+
+                if (conflict != null)
                 {
-                    lhp.MaMH = model.MaMH;
-                    lhp.MaGV = model.MaGV;
-                    lhp.NamHoc = model.NamHoc;
-                    lhp.HocKi = model.HocKi;
-                    lhp.Thu = model.Thu;
-                    lhp.Buoi = model.Buoi;
-                    lhp.SiSoToiDa = model.SiSoToiDa;
+                    BaoLoi("Giảng viên đã có lịch dạy lớp " + conflict.MaLHP + " vào " + form.Thu + " - " + form.Buoi
+                           + " (" + form.HocKi + ", " + form.NamHoc + "). Không thể xếp lịch trùng.");
+                    return RedirectToAction("Index");
                 }
             }
-            else
+
+            if (!laSua)
             {
-                model.TrangThai = "Mở đăng ký";
-                db.LopHPs.Add(model);
+                // Mã do server sinh → hai Admin cùng mở form cũng không ghi đè lớp của nhau.
+                lhp = new LopHP
+                {
+                    MaLHP = SinhMaHelper.MaLHPKeTiep(db, form.NamHoc, form.HocKi),
+                    TrangThai = HangSo.TrangThaiLop.MoDangKy
+                };
+                db.LopHPs.Add(lhp);
             }
-            db.SaveChanges();
+
+            bool doiMon = laSua && lhp.MaMH != form.MaMH;
+            lhp.MaMH = form.MaMH;
+            lhp.MaGV = string.IsNullOrEmpty(form.MaGV) ? null : form.MaGV;
+            lhp.NamHoc = form.NamHoc;
+            lhp.HocKi = form.HocKi;
+            lhp.Thu = form.Thu;
+            lhp.Buoi = form.Buoi;
+            lhp.SiSoToiDa = form.SiSoToiDa;
+
+            if (doiMon)
+            {
+                // Đổi môn → tỷ lệ điểm đổi theo → tính lại điểm tổng kết của lớp.
+                var monMoi = db.Monhocs.Find(form.MaMH);
+                foreach (var ct in lhp.ChiTietLopHPs) DiemHelper.CapNhatTongKet(ct, monMoi);
+            }
+
+            try
+            {
+                db.SaveChanges();
+            }
+            catch (DbUpdateException ex)
+            {
+                System.Diagnostics.Trace.TraceError("Lưu lớp học phần lỗi: {0}", ex);
+                BaoLoi("Không lưu được lớp học phần (mã lớp có thể vừa bị trùng do thao tác đồng thời). Vui lòng thử lại.");
+                return RedirectToAction("Index");
+            }
+
+            ThongBao(laSua ? "Cập nhật lớp học phần thành công." : "Tạo lớp học phần " + lhp.MaLHP + " thành công.");
             return RedirectToAction("Index");
         }
 
+        [HttpPost]
+        [YeuCauQuyen(HangSo.Quyen.Admin)]
+        [ValidateAntiForgeryToken]
         public ActionResult Xoa(string id)
         {
-            if (Session["Quyen"] == null || Session["Quyen"].ToString() != "Admin") return RedirectToAction("DangNhap", "HeThong");
-
-            var lhp = db.LopHPs.Find(id);
-            if (lhp != null && lhp.TrangThai != "Đã khóa")
+            var lhp = string.IsNullOrEmpty(id) ? null : db.LopHPs.Find(id);
+            if (lhp == null)
             {
-                try
-                {
-                    db.LopHPs.Remove(lhp);
-                    db.SaveChanges();
-                    TempData["ThongBao"] = "Xóa lớp học phần thành công.";
-                }
-                catch (Exception)
-                {
-                    TempData["Error"] = "Không thể xóa lớp này vì đã có dữ liệu sinh viên hoặc điểm số.";
-                }
+                BaoLoi("Không tìm thấy lớp học phần cần xóa.");
+                return RedirectToAction("Index");
             }
+            if (lhp.TrangThai == HangSo.TrangThaiLop.DaKhoa)
+            {
+                BaoLoi("Lớp " + lhp.MaLHP + " đã khóa nên không thể xóa.");
+                return RedirectToAction("Index");
+            }
+            // Không cho xóa lớp đã có sinh viên/điểm (trước đây FK ON DELETE CASCADE xóa luôn toàn bộ điểm).
+            if (lhp.ChiTietLopHPs.Any())
+            {
+                BaoLoi("Không thể xóa lớp " + lhp.MaLHP + " vì đã có sinh viên và điểm số. Hãy xóa sinh viên khỏi lớp trước.");
+                return RedirectToAction("Index");
+            }
+
+            try
+            {
+                db.LopHPs.Remove(lhp);
+                db.SaveChanges();
+            }
+            catch (DbUpdateException ex)
+            {
+                System.Diagnostics.Trace.TraceError("Xóa lớp học phần lỗi: {0}", ex);
+                BaoLoi("Không thể xóa lớp này vì đã có dữ liệu sinh viên hoặc điểm số.");
+                return RedirectToAction("Index");
+            }
+
+            ThongBao("Xóa lớp học phần thành công.");
+            return RedirectToAction("Index");
+        }
+
+        [HttpPost]
+        [YeuCauQuyen(HangSo.Quyen.Admin)]
+        [ValidateAntiForgeryToken]
+        public ActionResult KhoaLop(string id)
+        {
+            var lhp = string.IsNullOrEmpty(id) ? null : db.LopHPs.Find(id);
+            if (lhp == null)
+            {
+                BaoLoi("Không tìm thấy lớp học phần.");
+                return RedirectToAction("Index");
+            }
+            lhp.TrangThai = HangSo.TrangThaiLop.DaKhoa;
+            db.SaveChanges();
+            ThongBao("Đã khóa lớp " + lhp.MaLHP + ". Giảng viên không thể sửa điểm lớp này nữa.");
+            return RedirectToAction("Index");
+        }
+
+        [HttpPost]
+        [YeuCauQuyen(HangSo.Quyen.Admin)]
+        [ValidateAntiForgeryToken]
+        public ActionResult MoKhoaLop(string id)
+        {
+            var lhp = string.IsNullOrEmpty(id) ? null : db.LopHPs.Find(id);
+            if (lhp == null)
+            {
+                BaoLoi("Không tìm thấy lớp học phần.");
+                return RedirectToAction("Index");
+            }
+            lhp.TrangThai = HangSo.TrangThaiLop.MoDangKy;
+            db.SaveChanges();
+            ThongBao("Đã mở khóa lớp " + lhp.MaLHP + ". Có thể sửa thông tin lớp và nhập điểm lại.");
+            return RedirectToAction("Index");
+        }
+
+        /// <summary>Khóa tất cả lớp đã quá hạn nộp điểm (kết thúc học kỳ + <see cref="HangSo.SoNgayHanNhapDiem"/> ngày).</summary>
+        [HttpPost]
+        [YeuCauQuyen(HangSo.Quyen.Admin)]
+        [ValidateAntiForgeryToken]
+        public ActionResult KhoaLopQuaHan()
+        {
+            var homNay = DateTime.Today;
+            var dsQuaHan = db.LopHPs.Where(l => l.TrangThai != HangSo.TrangThaiLop.DaKhoa).ToList()
+                .Where(l => HocKyHelper.QuaHanNhapDiem(l, homNay)).ToList();
+
+            foreach (var lhp in dsQuaHan) lhp.TrangThai = HangSo.TrangThaiLop.DaKhoa;
+            db.SaveChanges();
+
+            ThongBao(dsQuaHan.Count == 0 ? "Không có lớp nào quá hạn nộp điểm." : "Đã khóa " + dsQuaHan.Count + " lớp quá hạn nộp điểm.");
             return RedirectToAction("Index");
         }
 
         public ActionResult DanhSachSinhVien(string id, string search)
         {
-            if (Session["Quyen"] == null) return RedirectToAction("DangNhap", "HeThong");
-
-            var lhp = db.LopHPs.Find(id);
+            var lhp = string.IsNullOrEmpty(id) ? null : db.LopHPs.Find(id);
             if (lhp == null) return HttpNotFound();
-
-            if (Session["Quyen"].ToString() == "GiangVien" && lhp.MaGV != Session["MaGV"].ToString())
-            {
-                return new HttpStatusCodeResult(403, "Bạn không có quyền truy cập lớp này.");
-            }
+            if (!CoQuyenVoiLop(lhp)) return new HttpStatusCodeResult(403, "Bạn không có quyền truy cập lớp này.");
 
             ViewBag.LopHP = lhp;
-            var query = db.ChiTietLopHPs.Where(k => k.MaLHP == id).AsQueryable();
-
+            var query = db.ChiTietLopHPs.Include(c => c.Sinhvien).Where(k => k.MaLHP == id);
             if (!string.IsNullOrEmpty(search))
             {
                 query = query.Where(s => s.Sinhvien.HoTen.Contains(search) || s.MaSV.Contains(search));
             }
 
-            var dsSinhVienTrongLop = query.ToList();
+            var dsSinhVienTrongLop = query.OrderBy(c => c.MaSV).ToList();
 
-            int tongSinhVien = dsSinhVienTrongLop.Count;
-            double diemTrungBinh = tongSinhVien > 0 ? dsSinhVienTrongLop.Average(s => s.DiemTongKet ?? 0) : 0;
-            int soSinhVienDat = dsSinhVienTrongLop.Count(s => (s.DiemTongKet ?? 0) >= 4.0);
-            double tyLeDat = tongSinhVien > 0 ? ((double)soSinhVienDat / tongSinhVien) * 100 : 0;
+            // Thống kê chỉ tính các SV đã có điểm tổng kết; SV "chưa có điểm" (null) không kéo điểm TB xuống.
+            var dsCoDiem = dsSinhVienTrongLop.Where(s => s.DiemTongKet.HasValue).Select(s => s.DiemTongKet.Value).ToList();
+            ViewBag.TongSinhVien = dsSinhVienTrongLop.Count;
+            ViewBag.SoSVCoDiem = dsCoDiem.Count;
+            ViewBag.DiemTrungBinh = dsCoDiem.Count > 0 ? (double?)Math.Round(dsCoDiem.Average(), 2) : null;
+            ViewBag.TyLeDat = dsCoDiem.Count > 0 ? (double?)Math.Round(dsCoDiem.Count(d => d >= HangSo.DiemDat) * 100.0 / dsCoDiem.Count, 1) : null;
+            ViewBag.SiSoHienTai = db.ChiTietLopHPs.Count(c => c.MaLHP == id);
 
-            ViewBag.TongSinhVien = tongSinhVien;
-            ViewBag.DiemTrungBinh = Math.Round(diemTrungBinh, 2);
-            ViewBag.TyLeDat = Math.Round(tyLeDat, 1);
-
-            var maSVTrongLop = dsSinhVienTrongLop.Select(k => k.MaSV).ToList();
-            ViewBag.DSSinhVienNgoaiLop = db.Sinhviens.Where(s => !maSVTrongLop.Contains(s.MaSV)).ToList();
+            if (LaAdmin && lhp.TrangThai != HangSo.TrangThaiLop.DaKhoa)
+            {
+                ViewBag.DSSinhVienNgoaiLop = db.Sinhviens
+                    .Where(s => !db.ChiTietLopHPs.Any(c => c.MaLHP == id && c.MaSV == s.MaSV))
+                    .OrderBy(s => s.MaSV)
+                    .ToList();
+            }
 
             return View(dsSinhVienTrongLop);
         }
 
+        private bool TrungLich(string maSV, LopHP lop)
+        {
+            string maLHP = lop.MaLHP, namHoc = lop.NamHoc, hocKi = lop.HocKi, thu = lop.Thu, buoi = lop.Buoi;
+            return db.ChiTietLopHPs.Any(c => c.MaSV == maSV &&
+                c.MaLHP != maLHP &&
+                c.LopHP.NamHoc == namHoc &&
+                c.LopHP.HocKi == hocKi &&
+                c.LopHP.Thu == thu &&
+                c.LopHP.Buoi == buoi);
+        }
+
         [HttpPost]
+        [YeuCauQuyen(HangSo.Quyen.Admin)]
+        [ValidateAntiForgeryToken]
         public ActionResult ThemNhieuSinhVien(string maLHP, string[] selectedMaSV)
         {
-            if (Session["Quyen"] == null || Session["Quyen"].ToString() != "Admin")
-                return RedirectToAction("DangNhap", "HeThong");
-
-            var targetClass = db.LopHPs.Find(maLHP);
-            if (targetClass != null && targetClass.TrangThai != "Đã khóa" && selectedMaSV != null && selectedMaSV.Length > 0)
+            var targetClass = string.IsNullOrEmpty(maLHP) ? null : db.LopHPs.Find(maLHP);
+            if (targetClass == null) return HttpNotFound();
+            if (targetClass.TrangThai == HangSo.TrangThaiLop.DaKhoa)
             {
-                int countSuccess = 0;
-                int countConflict = 0;
+                BaoLoi("Lớp đã khóa, không thể thêm sinh viên.");
+                return RedirectToAction("DanhSachSinhVien", new { id = maLHP });
+            }
+            if (selectedMaSV == null || selectedMaSV.Length == 0)
+            {
+                BaoLoi("Chưa chọn sinh viên nào.");
+                return RedirectToAction("DanhSachSinhVien", new { id = maLHP });
+            }
 
-                foreach (var maSV in selectedMaSV)
+            var maDaChon = selectedMaSV.Where(m => !string.IsNullOrWhiteSpace(m)).Distinct().ToList();
+            var maTrongLop = new HashSet<string>(db.ChiTietLopHPs.Where(c => c.MaLHP == maLHP).Select(c => c.MaSV).ToList(), StringComparer.OrdinalIgnoreCase);
+            var svTonTai = db.Sinhviens.Where(s => maDaChon.Contains(s.MaSV)).Select(s => s.MaSV).ToList();
+
+            var dsThem = new List<string>();
+            int countConflict = 0;
+            foreach (var maSV in svTonTai)
+            {
+                if (maTrongLop.Contains(maSV)) continue;
+                if (TrungLich(maSV, targetClass)) { countConflict++; continue; }
+                dsThem.Add(maSV);
+            }
+
+            if (targetClass.SiSoToiDa.HasValue && maTrongLop.Count + dsThem.Count > targetClass.SiSoToiDa.Value)
+            {
+                int conLai = Math.Max(0, targetClass.SiSoToiDa.Value - maTrongLop.Count);
+                BaoLoi("Vượt sĩ số tối đa (" + targetClass.SiSoToiDa.Value + "): lớp chỉ còn " + conLai + " chỗ trống nhưng có "
+                       + dsThem.Count + " sinh viên cần thêm. Chưa thêm sinh viên nào.");
+                return RedirectToAction("DanhSachSinhVien", new { id = maLHP });
+            }
+
+            foreach (var maSV in dsThem)
+            {
+                // Sinh viên mới vào lớp: "chưa có điểm" (null), không phải điểm 0.
+                db.ChiTietLopHPs.Add(new ChiTietLopHP
                 {
-                    bool daCoTrongLop = db.ChiTietLopHPs.Any(k => k.MaLHP == maLHP && k.MaSV == maSV);
-                    if (!daCoTrongLop)
-                    {
-                        bool trungLich = db.ChiTietLopHPs.Any(c => c.MaSV == maSV &&
-                            c.LopHP.NamHoc == targetClass.NamHoc &&
-                            c.LopHP.HocKi == targetClass.HocKi &&
-                            c.LopHP.Thu == targetClass.Thu &&
-                            c.LopHP.Buoi == targetClass.Buoi);
+                    MaLHP = targetClass.MaLHP,
+                    MaSV = maSV,
+                    DiemTX1 = null,
+                    DiemTX2 = null,
+                    DiemThi = null,
+                    DiemTongKet = null,
+                    SoBuoiVang = 0
+                });
+            }
+            db.SaveChanges();
 
-                        if (!trungLich)
-                        {
-                            db.ChiTietLopHPs.Add(new ChiTietLopHP
-                            {
-                                MaLHP = maLHP,
-                                MaSV = maSV,
-                                DiemTX1 = 0,
-                                DiemTX2 = 0,
-                                DiemThi = 0,
-                                DiemTongKet = 0,
-                                SoBuoiVang = 0
-                            });
-                            countSuccess++;
-                        }
-                        else
-                        {
-                            countConflict++;
-                        }
-                    }
-                }
-
-                db.SaveChanges();
-
-                TempData["ThongBao"] = $"Đã thêm thành công {countSuccess} sinh viên vào lớp.";
-                if (countConflict > 0)
-                {
-                    TempData["Error"] = $"Có {countConflict} sinh viên bị bỏ qua do trùng lịch (cùng thứ, buổi, học kỳ, năm học).";
-                }
+            ThongBao("Đã thêm thành công " + dsThem.Count + " sinh viên vào lớp.");
+            if (countConflict > 0)
+            {
+                BaoLoi("Có " + countConflict + " sinh viên bị bỏ qua do trùng lịch (cùng thứ, buổi, học kỳ, năm học).");
             }
             return RedirectToAction("DanhSachSinhVien", new { id = maLHP });
         }
 
         [HttpPost]
+        [YeuCauQuyen(HangSo.Quyen.Admin)]
+        [ValidateAntiForgeryToken]
         public ActionResult XoaSinhVienKhoiLop(string maLHP, string maSV)
         {
-            if (Session["Quyen"] == null || Session["Quyen"].ToString() != "Admin") return RedirectToAction("DangNhap", "HeThong");
-
-            var lhp = db.LopHPs.Find(maLHP);
-            if (lhp != null && lhp.TrangThai != "Đã khóa")
+            var lhp = string.IsNullOrEmpty(maLHP) ? null : db.LopHPs.Find(maLHP);
+            if (lhp == null) return HttpNotFound();
+            if (lhp.TrangThai == HangSo.TrangThaiLop.DaKhoa)
             {
-                var ct = db.ChiTietLopHPs.FirstOrDefault(k => k.MaLHP == maLHP && k.MaSV == maSV);
-                if (ct != null) { db.ChiTietLopHPs.Remove(ct); db.SaveChanges(); }
+                BaoLoi("Lớp đã khóa, không thể xóa sinh viên khỏi lớp.");
+                return RedirectToAction("DanhSachSinhVien", new { id = maLHP });
             }
-            return RedirectToAction("DanhSachSinhVien", new { id = maLHP });
-        }
-
-        [HttpPost]
-        public ActionResult CapNhatDiem(string maLHP, string maSV, double? diemTX1, double? diemTX2, double? diemThi, int? soBuoiVang)
-        {
-            if (Session["Quyen"] == null) return RedirectToAction("DangNhap", "HeThong");
-
-            var lhp = db.LopHPs.Find(maLHP);
-            if (lhp == null || lhp.TrangThai == "Đã khóa") return RedirectToAction("DanhSachSinhVien", new { id = maLHP });
-
-            if (Session["Quyen"].ToString() == "GiangVien" && lhp.MaGV != Session["MaGV"].ToString())
-                return new HttpStatusCodeResult(403);
 
             var ct = db.ChiTietLopHPs.FirstOrDefault(k => k.MaLHP == maLHP && k.MaSV == maSV);
             if (ct != null)
             {
-                ct.DiemTX1 = Math.Max(0, Math.Min(10, diemTX1 ?? 0));
-                ct.DiemTX2 = Math.Max(0, Math.Min(10, diemTX2 ?? 0));
-                ct.DiemThi = Math.Max(0, Math.Min(10, diemThi ?? 0));
-                ct.SoBuoiVang = soBuoiVang ?? 0;
-
-                double t1 = lhp.Monhoc.TyLeTX1 ?? 15;
-                double t2 = lhp.Monhoc.TyLeTX2 ?? 15;
-                double thi = lhp.Monhoc.TyLeThi ?? 70;
-
-                ct.DiemTongKet = Math.Round((ct.DiemTX1.Value * t1 / 100) + (ct.DiemTX2.Value * t2 / 100) + (ct.DiemThi.Value * thi / 100), 2);
+                db.ChiTietLopHPs.Remove(ct);
                 db.SaveChanges();
-                TempData["ThongBao"] = "Cập nhật điểm thành công.";
+                ThongBao("Đã xóa sinh viên " + maSV + " khỏi lớp.");
             }
             return RedirectToAction("DanhSachSinhVien", new { id = maLHP });
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult CapNhatDiem(CapNhatDiemForm form)
+        {
+            var lhp = form == null || string.IsNullOrEmpty(form.MaLHP) ? null : db.LopHPs.Find(form.MaLHP);
+            if (lhp == null) return HttpNotFound();
+            if (!CoQuyenVoiLop(lhp)) return new HttpStatusCodeResult(403, "Bạn không có quyền sửa điểm lớp này.");
+
+            if (lhp.TrangThai == HangSo.TrangThaiLop.DaKhoa)
+            {
+                BaoLoi("Lớp đã khóa, không thể sửa điểm.");
+                return RedirectToAction("DanhSachSinhVien", new { id = lhp.MaLHP });
+            }
+            if (!ModelState.IsValid)
+            {
+                BaoLoi("Sinh viên " + form.MaSV + ": " + LoiModelState());
+                return RedirectToAction("DanhSachSinhVien", new { id = lhp.MaLHP });
+            }
+
+            var ct = db.ChiTietLopHPs.FirstOrDefault(k => k.MaLHP == lhp.MaLHP && k.MaSV == form.MaSV);
+            if (ct == null)
+            {
+                BaoLoi("Sinh viên " + form.MaSV + " không thuộc lớp này.");
+                return RedirectToAction("DanhSachSinhVien", new { id = lhp.MaLHP });
+            }
+
+            // Ô để trống = chưa có điểm (null).
+            ct.DiemTX1 = form.DiemTX1;
+            ct.DiemTX2 = form.DiemTX2;
+            ct.DiemThi = form.DiemThi;
+            ct.SoBuoiVang = form.SoBuoiVang ?? 0;
+            DiemHelper.CapNhatTongKet(ct, lhp.Monhoc);
+
+            db.SaveChanges();
+            ThongBao("Cập nhật điểm sinh viên " + ct.MaSV + " thành công.");
+            return RedirectToAction("DanhSachSinhVien", new { id = lhp.MaLHP });
+        }
+
+        /// <summary>Mã lớp dự kiến cho form tạo lớp (mã thật được sinh lại ở server khi lưu).</summary>
         [HttpGet]
+        [YeuCauQuyen(HangSo.Quyen.Admin)]
         public JsonResult GetNextMaLHP(string namHoc, string hocKi)
         {
-            return Json(new { code = GenerateMaLHP(namHoc, hocKi) }, JsonRequestBehavior.AllowGet);
-        }
-
-        private string GenerateMaLHP(string namHoc, string hocKi)
-        {
-            string[] parts = namHoc.Split('-');
-            string yearPart = parts[0].Substring(2) + parts[1].Substring(2);
-            string kiPart = hocKi == "Kỳ Xuân" ? "KX" : (hocKi == "Kỳ 2" ? "K2" : (hocKi == "Kỳ Hè" ? "KH" : "K1"));
-            string prefix = $"LHP_{yearPart}_{kiPart}_";
-
-            var lastLHP = db.LopHPs.Where(l => l.MaLHP.StartsWith(prefix)).OrderByDescending(l => l.MaLHP).FirstOrDefault();
-            int nextNum = 1;
-            if (lastLHP != null)
-            {
-                string lastPart = lastLHP.MaLHP.Substring(lastLHP.MaLHP.LastIndexOf('_') + 1);
-                if (int.TryParse(lastPart, out int lastNum)) nextNum = lastNum + 1;
-            }
-            return prefix + nextNum.ToString("D3");
-        }
-
-        private void AutoLockOldClasses()
-        {
-            var current = GetCurrentAcademicInfo();
-            var classes = db.LopHPs.Where(l => l.TrangThai != "Đã khóa").ToList();
-            foreach (var item in classes)
-            {
-                if (IsPastSemester(item.NamHoc, item.HocKi, current.NamHoc, current.HocKi)) item.TrangThai = "Đã khóa";
-            }
-            db.SaveChanges();
-        }
-
-        private AcademicInfo GetCurrentAcademicInfo()
-        {
-            int month = DateTime.Now.Month; int year = DateTime.Now.Year;
-            if (month >= 9) return new AcademicInfo { NamHoc = $"{year}-{year + 1}", HocKi = "Kỳ 1" };
-            if (month <= 2) return new AcademicInfo { NamHoc = $"{year - 1}-{year}", HocKi = "Kỳ Xuân" };
-            if (month <= 6) return new AcademicInfo { NamHoc = $"{year - 1}-{year}", HocKi = "Kỳ 2" };
-            return new AcademicInfo { NamHoc = $"{year - 1}-{year}", HocKi = "Kỳ Hè" };
-        }
-
-        public class AcademicInfo { public string NamHoc { get; set; } public string HocKi { get; set; } }
-
-        private bool IsPastSemester(string checkNam, string checkKi, string currNam, string currKi)
-        {
-            if (checkNam != currNam) { return int.Parse(checkNam.Split('-')[0]) < int.Parse(currNam.Split('-')[0]); }
-            var order = new List<string> { "Kỳ 1", "Kỳ Xuân", "Kỳ 2", "Kỳ Hè" };
-            return order.IndexOf(checkKi) < order.IndexOf(currKi);
+            return Json(new { code = SinhMaHelper.MaLHPKeTiep(db, namHoc, hocKi) ?? "" }, JsonRequestBehavior.AllowGet);
         }
 
         [HttpGet]
         public ActionResult XuatExcelSinhVien(string id)
         {
-            if (Session["Quyen"] == null) return RedirectToAction("DangNhap", "HeThong");
+            var lhp = string.IsNullOrEmpty(id) ? null : db.LopHPs.Find(id);
+            if (lhp == null) return HttpNotFound();
+            // Giảng viên chỉ được xuất bảng điểm lớp mình phụ trách.
+            if (!CoQuyenVoiLop(lhp)) return new HttpStatusCodeResult(403, "Bạn không có quyền xuất bảng điểm lớp này.");
 
-            var dsSinhVien = db.ChiTietLopHPs.Where(c => c.MaLHP == id).ToList();
-            ExcelPackage.License.SetNonCommercialPersonal("DATN_SOVIA");
-            using (var package = new ExcelPackage())
+            var dsSinhVien = db.ChiTietLopHPs.Include(c => c.Sinhvien).Where(c => c.MaLHP == id).OrderBy(c => c.MaSV).ToList();
+
+            // Cùng thứ tự cột với file import điểm → có thể xuất ra, nhập điểm rồi nhập lại.
+            string[] tieuDe = { "Mã SV", "Họ tên", "Số buổi vắng", "Điểm TX1", "Điểm TX2", "Điểm Thi", "Tổng kết", "Điểm chữ" };
+            var cacDong = dsSinhVien.Select(item => new object[]
             {
-                var worksheet = package.Workbook.Worksheets.Add("DSSV_" + id);
-                string[] headers = { "Mã SV", "Họ tên", "Điểm TX1", "Điểm TX2", "Điểm Thi", "Tổng kết", "Điểm chữ" };
-                for (int i = 0; i < headers.Length; i++) { worksheet.Cells[1, i + 1].Value = headers[i]; worksheet.Cells[1, i + 1].Style.Font.Bold = true; }
-                int row = 2;
-                foreach (var item in dsSinhVien)
-                {
-                    worksheet.Cells[row, 1].Value = item.MaSV;
-                    worksheet.Cells[row, 2].Value = item.Sinhvien?.HoTen;
-                    worksheet.Cells[row, 3].Value = item.DiemTX1;
-                    worksheet.Cells[row, 4].Value = item.DiemTX2;
-                    worksheet.Cells[row, 5].Value = item.DiemThi;
-                    worksheet.Cells[row, 6].Value = item.DiemTongKet;
+                item.MaSV,
+                item.Sinhvien != null ? item.Sinhvien.HoTen : "",
+                item.SoBuoiVang,
+                item.DiemTX1,
+                item.DiemTX2,
+                item.DiemThi,
+                item.DiemTongKet,
+                DiemHelper.DiemChu(item.DiemTongKet)
+            });
 
-                    string diemChu = "";
-                    if (item.DiemTongKet.HasValue)
-                    {
-                        double dt = item.DiemTongKet.Value;
-                        if (dt >= 8.5) diemChu = "A";
-                        else if (dt >= 8.0) diemChu = "B+";
-                        else if (dt >= 7.0) diemChu = "B";
-                        else if (dt >= 6.5) diemChu = "C+";
-                        else if (dt >= 5.5) diemChu = "C";
-                        else if (dt >= 5.0) diemChu = "D+";
-                        else if (dt >= 4.0) diemChu = "D";
-                        else diemChu = "F";
-                    }
-                    worksheet.Cells[row, 7].Value = diemChu;
-
-                    row++;
-                }
-                worksheet.Cells[worksheet.Dimension.Address].AutoFitColumns();
-                var stream = new MemoryStream(package.GetAsByteArray());
-                return File(stream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"DSSV_{id}_{DateTime.Now:yyyyMMddHHmmss}.xlsx");
-            }
+            byte[] noiDung = ExcelHelper.TaoFile("DSSV_" + id, tieuDe, cacDong);
+            return File(noiDung, ExcelHelper.ContentTypeXlsx, "DSSV_" + id + "_" + DateTime.Now.ToString("yyyyMMddHHmmss") + ".xlsx");
         }
 
+        /// <summary>
+        /// Import điểm. Cột: 1 Mã SV, 2 Họ tên (bỏ qua), 3 Số buổi vắng, 4 TX1, 5 TX2, 6 Thi.
+        /// - Ô trống: giữ nguyên giá trị cũ (không ghi đè bằng 0).
+        /// - Điểm phải trong [0, 10], số buổi vắng ≥ 0.
+        /// - Giảng viên chỉ cập nhật điểm SV đã có trong lớp; Admin được thêm SV vào lớp (kiểm tra trùng lịch, sĩ số).
+        /// - Có dòng lỗi thì không lưu dòng nào; lưu trong 1 transaction.
+        /// </summary>
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public ActionResult ImportExcelSinhVien(string maLHP, HttpPostedFileBase fileExcel)
         {
-            if (Session["Quyen"] == null) return RedirectToAction("DangNhap", "HeThong");
-            string quyen = Session["Quyen"].ToString();
-            var targetClass = db.LopHPs.Find(maLHP);
-            if (quyen != "Admin" && (quyen != "GiangVien" || targetClass == null || targetClass.MaGV != (Session["MaGV"] != null ? Session["MaGV"].ToString() : ""))) 
+            var lhp = string.IsNullOrEmpty(maLHP) ? null : db.LopHPs.Find(maLHP);
+            if (lhp == null) return HttpNotFound();
+            if (!CoQuyenVoiLop(lhp)) return new HttpStatusCodeResult(403, "Bạn không có quyền nhập điểm lớp này.");
+            if (lhp.TrangThai == HangSo.TrangThaiLop.DaKhoa)
             {
-                return RedirectToAction("DangNhap", "HeThong");
+                BaoLoi("Lớp đã khóa, không thể nhập điểm.");
+                return RedirectToAction("DanhSachSinhVien", new { id = maLHP });
             }
 
-            int countSuccess = 0;
-            int countConflict = 0;
-
-            if (targetClass != null && fileExcel != null && fileExcel.ContentLength > 0)
+            string loi = ExcelHelper.KiemTraFile(fileExcel);
+            if (loi != null)
             {
-                ExcelPackage.License.SetNonCommercialPersonal("DATN_SOVIA");
-                using (var package = new ExcelPackage(fileExcel.InputStream))
+                BaoLoi(loi);
+                return RedirectToAction("DanhSachSinhVien", new { id = maLHP });
+            }
+
+            ExcelPackage package;
+            var ws = ExcelHelper.MoSheetDau(fileExcel, out package, out loi);
+            using (package)
+            {
+                if (ws == null)
                 {
-                    var worksheet = package.Workbook.Worksheets.FirstOrDefault();
-                    if (worksheet != null)
+                    BaoLoi(loi);
+                    return RedirectToAction("DanhSachSinhVien", new { id = maLHP });
+                }
+
+                var ctTrongLop = db.ChiTietLopHPs.Where(c => c.MaLHP == lhp.MaLHP).ToList()
+                    .ToDictionary(c => c.MaSV, StringComparer.OrdinalIgnoreCase);
+                var maTrongFile = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var dsLoi = new List<string>();
+                var dsThem = new List<ChiTietLopHP>();
+                int soCapNhat = 0;
+
+                for (int row = 2; row <= ws.Dimension.End.Row; row++)
+                {
+                    string maSV = ExcelHelper.LayChuoi(ws, row, 1);
+
+                    int? vang;
+                    double? tx1, tx2, thi;
+                    var loiDong = new List<string>();
+                    if (!ExcelHelper.DocSoNguyen(ws, row, 3, out vang)) loiDong.Add("số buổi vắng phải là số nguyên");
+                    else if (vang.HasValue && vang.Value < 0) loiDong.Add("số buổi vắng không được âm");
+                    if (!ExcelHelper.DocSoThuc(ws, row, 4, out tx1)) loiDong.Add("điểm TX1 không phải số");
+                    else if (!DiemHelper.HopLe(tx1)) loiDong.Add("điểm TX1 phải từ 0 đến 10");
+                    if (!ExcelHelper.DocSoThuc(ws, row, 5, out tx2)) loiDong.Add("điểm TX2 không phải số");
+                    else if (!DiemHelper.HopLe(tx2)) loiDong.Add("điểm TX2 phải từ 0 đến 10");
+                    if (!ExcelHelper.DocSoThuc(ws, row, 6, out thi)) loiDong.Add("điểm thi không phải số");
+                    else if (!DiemHelper.HopLe(thi)) loiDong.Add("điểm thi phải từ 0 đến 10");
+
+                    if (maSV == "")
                     {
-                        int rowCount = worksheet.Dimension.Rows;
-                        for (int row = 2; row <= rowCount; row++)
-                        {
-                            string maSV = worksheet.Cells[row, 1].Text?.Trim();
-                            if (!string.IsNullOrEmpty(maSV))
-                            {
-                                bool svTonTai = db.Sinhviens.Any(s => s.MaSV == maSV);
-                                var chiTiet = db.ChiTietLopHPs.FirstOrDefault(c => c.MaLHP == maLHP && c.MaSV == maSV);
+                        if (loiDong.Count == 0 && !vang.HasValue && !tx1.HasValue && !tx2.HasValue && !thi.HasValue) continue; // dòng trống
+                        loiDong.Insert(0, "thiếu mã sinh viên");
+                    }
+                    else if (!maTrongFile.Add(maSV))
+                    {
+                        loiDong.Insert(0, "mã sinh viên " + maSV + " bị lặp lại trong tệp");
+                    }
 
-                                int soBuoiVang = 0;
-                                int.TryParse(worksheet.Cells[row, 3].Text?.Trim(), out soBuoiVang);
+                    if (loiDong.Count > 0)
+                    {
+                        dsLoi.Add("Dòng " + row + ": " + string.Join("; ", loiDong) + ".");
+                        continue;
+                    }
 
-                                double tx1 = 0, tx2 = 0, thi = 0;
-                                double.TryParse(worksheet.Cells[row, 4].Text?.Trim().Replace(',', '.'), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out tx1);
-                                double.TryParse(worksheet.Cells[row, 5].Text?.Trim().Replace(',', '.'), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out tx2);
-                                double.TryParse(worksheet.Cells[row, 6].Text?.Trim().Replace(',', '.'), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out thi);
+                    ChiTietLopHP ct;
+                    if (ctTrongLop.TryGetValue(maSV, out ct))
+                    {
+                        // Chỉ ghi các ô có giá trị; ô trống giữ điểm cũ.
+                        if (vang.HasValue) ct.SoBuoiVang = vang;
+                        if (tx1.HasValue) ct.DiemTX1 = tx1;
+                        if (tx2.HasValue) ct.DiemTX2 = tx2;
+                        if (thi.HasValue) ct.DiemThi = thi;
+                        DiemHelper.CapNhatTongKet(ct, lhp.Monhoc);
+                        soCapNhat++;
+                        continue;
+                    }
 
-                                double t1 = targetClass.Monhoc?.TyLeTX1 ?? 20;
-                                double t2 = targetClass.Monhoc?.TyLeTX2 ?? 20;
-                                double tThi = targetClass.Monhoc?.TyLeThi ?? 60;
-                                double tongKet = Math.Round((tx1 * t1 / 100.0) + (tx2 * t2 / 100.0) + (thi * tThi / 100.0), 1);
+                    if (!LaAdmin)
+                    {
+                        dsLoi.Add("Dòng " + row + ": sinh viên " + maSV + " không thuộc lớp này (giảng viên chỉ được cập nhật điểm, không được thêm sinh viên).");
+                        continue;
+                    }
 
-                                if (chiTiet != null)
-                                {
-                                    chiTiet.SoBuoiVang = soBuoiVang;
-                                    chiTiet.DiemTX1 = tx1;
-                                    chiTiet.DiemTX2 = tx2;
-                                    chiTiet.DiemThi = thi;
-                                    chiTiet.DiemTongKet = tongKet;
-                                    countSuccess++;
-                                }
-                                else if (svTonTai)
-                                {
-                                    bool trungLich = db.ChiTietLopHPs.Any(c => c.MaSV == maSV &&
-                                        c.LopHP.NamHoc == targetClass.NamHoc &&
-                                        c.LopHP.HocKi == targetClass.HocKi &&
-                                        c.LopHP.Thu == targetClass.Thu &&
-                                        c.LopHP.Buoi == targetClass.Buoi);
+                    var sv = db.Sinhviens.Find(maSV);
+                    if (sv == null)
+                    {
+                        dsLoi.Add("Dòng " + row + ": không tồn tại sinh viên có mã " + maSV + ".");
+                        continue;
+                    }
+                    if (TrungLich(sv.MaSV, lhp))
+                    {
+                        dsLoi.Add("Dòng " + row + ": sinh viên " + sv.MaSV + " trùng lịch với lớp khác cùng thứ, buổi, học kỳ, năm học.");
+                        continue;
+                    }
 
-                                    if (!trungLich)
-                                    {
-                                        db.ChiTietLopHPs.Add(new ChiTietLopHP
-                                        {
-                                            MaLHP = maLHP,
-                                            MaSV = maSV,
-                                            DiemTX1 = tx1,
-                                            DiemTX2 = tx2,
-                                            DiemThi = thi,
-                                            DiemTongKet = tongKet,
-                                            SoBuoiVang = soBuoiVang
-                                        });
-                                        countSuccess++;
-                                    }
-                                    else
-                                    {
-                                        countConflict++;
-                                    }
-                                }
-                            }
-                        }
+                    dsThem.Add(new ChiTietLopHP
+                    {
+                        MaLHP = lhp.MaLHP,
+                        MaSV = sv.MaSV,
+                        SoBuoiVang = vang ?? 0,
+                        DiemTX1 = tx1,
+                        DiemTX2 = tx2,
+                        DiemThi = thi,
+                        DiemTongKet = DiemHelper.TinhDiemTongKet(tx1, tx2, thi, lhp.Monhoc)
+                    });
+                }
+
+                if (dsThem.Count > 0 && lhp.SiSoToiDa.HasValue && ctTrongLop.Count + dsThem.Count > lhp.SiSoToiDa.Value)
+                {
+                    dsLoi.Add("Vượt sĩ số tối đa " + lhp.SiSoToiDa.Value + ": lớp đang có " + ctTrongLop.Count
+                              + " sinh viên, tệp muốn thêm " + dsThem.Count + " sinh viên mới.");
+                }
+
+                if (dsLoi.Count > 0)
+                {
+                    TempData["DanhSachLoi"] = dsLoi.Take(30).ToList();
+                    BaoLoi("Chưa lưu dữ liệu nào vì tệp có " + dsLoi.Count + " lỗi. Hãy sửa các dòng dưới đây rồi nhập lại.");
+                    return RedirectToAction("DanhSachSinhVien", new { id = maLHP });
+                }
+                if (soCapNhat + dsThem.Count == 0)
+                {
+                    BaoLoi("Tệp Excel không có dòng dữ liệu nào.");
+                    return RedirectToAction("DanhSachSinhVien", new { id = maLHP });
+                }
+
+                using (var tran = db.Database.BeginTransaction())
+                {
+                    try
+                    {
+                        db.ChiTietLopHPs.AddRange(dsThem);
                         db.SaveChanges();
+                        tran.Commit();
+                    }
+                    catch (Exception ex)
+                    {
+                        tran.Rollback();
+                        System.Diagnostics.Trace.TraceError("Import điểm lỗi: {0}", ex);
+                        BaoLoi("Lỗi khi lưu dữ liệu, chưa có thay đổi nào được lưu. Vui lòng thử lại.");
+                        return RedirectToAction("DanhSachSinhVien", new { id = maLHP });
                     }
                 }
 
-                TempData["ThongBao"] = $"Đã thêm {countSuccess} sinh viên vào lớp từ tệp Excel.";
-                if (countConflict > 0)
-                {
-                    TempData["Error"] = $"Có {countConflict} sinh viên trong tệp Excel bị bỏ qua do trùng lịch học.";
-                }
+                ThongBao("Đã cập nhật điểm cho " + soCapNhat + " sinh viên"
+                         + (dsThem.Count > 0 ? ", thêm " + dsThem.Count + " sinh viên mới vào lớp" : "") + " từ tệp Excel.");
             }
             return RedirectToAction("DanhSachSinhVien", new { id = maLHP });
         }

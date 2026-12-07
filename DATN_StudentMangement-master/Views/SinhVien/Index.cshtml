@@ -1,35 +1,21 @@
-@model IEnumerable<DATN_StudentMangement.Models.Sinhvien>
+﻿@model IEnumerable<DATN_StudentMangement.Models.Sinhvien>
 
 @{
     ViewBag.Title = "Quản lí sinh viên";
     Layout = "~/Views/Shared/_Layout.cshtml";
 }
 
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
-
 <div class="card-custom">
-    @if (TempData["ThongBao"] != null)
-    {
-        <div class="alert alert-success alert-dismissible fade show" role="alert" id="thongBaoHeThong">
-            <i class="fa-solid fa-circle-check me-2"></i>@TempData["ThongBao"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    }
-    @if (TempData["Error"] != null)
-    {
-        <div class="alert alert-danger alert-dismissible fade show" role="alert" id="loiHeThong">
-            <i class="fa-solid fa-triangle-exclamation me-2"></i>@TempData["Error"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    }
+    @Html.Partial("_ThongBao")
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h4 class="m-0 text-uppercase text-primary">Danh sách sinh viên</h4>
         <div>
             @using (Html.BeginForm("ImportExcel", "SinhVien", FormMethod.Post, new { enctype = "multipart/form-data", @class = "d-inline-block me-2" }))
             {
-                <input type="file" name="fileExcel" id="fileExcel" style="display: none;" accept=".xlsx, .xls" onchange="this.form.submit()" />
-                <button type="button" class="btn btn-success" onclick="document.getElementById('fileExcel').click()">
+                @Html.AntiForgeryToken()
+                <input type="file" name="fileExcel" id="fileExcel" style="display: none;" accept=".xlsx" onchange="this.form.submit()" />
+                <button type="button" class="btn btn-success" title="Cột: Họ tên | Giới tính | Ngày sinh (dd/MM/yyyy) | SĐT | Email | Khóa (VD: K17) | Ngành | Trạng thái" onclick="document.getElementById('fileExcel').click()">
                     <i class="fa-solid fa-file-excel"></i> Nhập từ Excel
                 </button>
             }
@@ -157,17 +143,24 @@
                             <td class="text-center">@item.KhoaNhapHoc</td>
                             <td>@item.NganhHoc</td>
                             <td class="text-center">
-                                <span class="badge @(item.TrangThaiHocTap == "Đang học" ? "bg-success" : (item.TrangThaiHocTap == "Đã tốt nghiệp" ? "bg-primary" : "bg-warning"))">
+                                <span class="badge @(item.TrangThaiHocTap == HangSo.TrangThaiSV.DangHoc ? "bg-success" : (item.TrangThaiHocTap == HangSo.TrangThaiSV.DaTotNghiep ? "bg-primary" : (item.TrangThaiHocTap == HangSo.TrangThaiSV.DinhChi ? "bg-danger" : "bg-warning")))">
                                     @item.TrangThaiHocTap
                                 </span>
                             </td>
                             <td class="text-center">
-                                <button class="btn btn-sm btn-warning" onclick="moFormSua('@item.MaSV', '@item.HoTen', '@item.GioiTinh', '@(item.NgaySinh.HasValue ? item.NgaySinh.Value.ToString("yyyy-MM-dd") : "")', '@item.SoDT', '@item.Email', '@item.KhoaNhapHoc', '@item.NganhHoc', '@item.TrangThaiHocTap', '@item.AnhDaiDien')">
+                                @* Dữ liệu đưa vào data-* (Razor mã hóa an toàn), JS đọc lại → không còn XSS qua onclick. *@
+                                <button type="button" class="btn btn-sm btn-warning btn-sua"
+                                        data-ma="@item.MaSV" data-hoten="@item.HoTen" data-gioitinh="@item.GioiTinh"
+                                        data-ngaysinh="@(item.NgaySinh.HasValue ? item.NgaySinh.Value.ToString("yyyy-MM-dd") : "")"
+                                        data-sodt="@item.SoDT" data-email="@item.Email" data-khoa="@item.KhoaNhapHoc"
+                                        data-nganh="@item.NganhHoc" data-trangthai="@item.TrangThaiHocTap"
+                                        data-anh="@(string.IsNullOrEmpty(item.AnhDaiDien) ? "" : Url.Content(item.AnhDaiDien))">
                                     <i class="fa-solid fa-pen"></i>
                                 </button>
-                                <a href="@Url.Action("Xoa", "SinhVien", new { id = item.MaSV })" class="btn btn-sm btn-danger" onclick="return confirm('Xác nhận xóa sinh viên này khỏi hệ thống?');">
+                                <button type="button" class="btn btn-sm btn-danger btn-xoa" data-id="@item.MaSV"
+                                        data-confirm="Xác nhận xóa sinh viên @item.MaSV khỏi hệ thống?">
                                     <i class="fa-solid fa-trash"></i>
-                                </a>
+                                </button>
                             </td>
                         </tr>
                     }
@@ -182,6 +175,8 @@
         <div class="modal-content">
             @using (Html.BeginForm("LuuThongTin", "SinhVien", FormMethod.Post, new { enctype = "multipart/form-data" }))
             {
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="CheDo" name="CheDo" value="them" />
                 <div class="modal-header bg-primary text-white">
                     <h5 class="modal-title" id="modalTitle">Thông tin sinh viên</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
@@ -189,16 +184,17 @@
                 <div class="modal-body row" style="max-height: 70vh; overflow-y: auto;">
                     <div class="col-md-6 mb-3">
                         <label class="form-label fw-bold">Khóa nhập học (VD: K17)</label>
-                        <input type="text" class="form-control" id="KhoaNhapHoc" name="KhoaNhapHoc" placeholder="Nhập khóa để sinh mã..." required onkeyup="updateMaSV()">
+                        <input type="text" class="form-control" id="KhoaNhapHoc" name="KhoaNhapHoc" placeholder="Nhập khóa để sinh mã..." required maxlength="20" oninput="updateMaSV()">
+                        <div class="form-text" id="khoaChuanHoa"></div>
                     </div>
                     <div class="col-md-6 mb-3">
-                        <label class="form-label fw-bold">Mã sinh viên</label>
-                        <input type="text" class="form-control bg-light fw-bold text-primary" id="MaSV" name="MaSV" readonly required>
+                        <label class="form-label fw-bold">Mã sinh viên <span class="fw-normal small text-muted" id="ghiChuMa">(tự sinh khi lưu)</span></label>
+                        <input type="text" class="form-control bg-light fw-bold text-primary" id="MaSV" name="MaSV" readonly>
                     </div>
 
                     <div class="col-md-6 mb-3">
                         <label class="form-label fw-bold">Họ và tên</label>
-                        <input type="text" class="form-control" id="HoTen" name="HoTen" required>
+                        <input type="text" class="form-control" id="HoTen" name="HoTen" required maxlength="100">
                     </div>
                     <div class="col-md-6 mb-3">
                         <label class="form-label fw-bold">Giới tính</label>
@@ -214,30 +210,31 @@
                     </div>
                     <div class="col-md-4 mb-3">
                         <label class="form-label fw-bold">Số điện thoại</label>
-                        <input type="text" class="form-control" id="SoDT" name="SoDT">
+                        <input type="text" class="form-control" id="SoDT" name="SoDT" maxlength="15" pattern="[0-9+\-\s]*">
                     </div>
                     <div class="col-md-4 mb-3">
                         <label class="form-label fw-bold">Email</label>
-                        <input type="email" class="form-control" id="Email" name="Email">
+                        <input type="email" class="form-control" id="Email" name="Email" maxlength="100">
                     </div>
 
                     <div class="col-md-6 mb-3">
                         <label class="form-label fw-bold">Ngành học</label>
-                        <input type="text" class="form-control" id="NganhHoc" name="NganhHoc">
+                        <input type="text" class="form-control" id="NganhHoc" name="NganhHoc" maxlength="100">
                     </div>
                     <div class="col-md-6 mb-3">
                         <label class="form-label fw-bold">Trạng thái học tập</label>
                         <select class="form-select" id="TrangThaiHocTap" name="TrangThaiHocTap">
-                            <option value="Đang học">Đang học</option>
-                            <option value="Bảo lưu">Bảo lưu</option>
-                            <option value="Đã tốt nghiệp">Đã tốt nghiệp</option>
-                            <option value="Đình chỉ">Đình chỉ</option>
+                            @foreach (var tt in HangSo.TrangThaiSV.TatCa)
+                            {
+                                <option value="@tt">@tt</option>
+                            }
                         </select>
                     </div>
 
                     <div class="col-md-12 mb-3">
                         <label class="form-label fw-bold">Ảnh đại diện</label>
-                        <input type="file" class="form-control" id="fileAnh" name="fileAnh" accept="image/*" onchange="previewImage(this);">
+                        <input type="file" class="form-control" id="fileAnh" name="fileAnh" accept=".jpg,.jpeg,.png,.webp" onchange="previewImage(this);">
+                        <div class="form-text">Ảnh JPG, PNG hoặc WEBP, tối đa 2 MB.</div>
                         <div class="mt-2 text-center">
                             <img id="imgPreview" src="" style="max-height: 120px; border-radius: 8px; display: none; border: 1px solid #ddd;" />
                         </div>
@@ -252,108 +249,90 @@
     </div>
 </div>
 
-@section scripts {
-    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
-    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+@using (Html.BeginForm("Xoa", "SinhVien", FormMethod.Post, new { id = "formXoa" }))
+{
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" />
+}
 
+@section scripts {
     <script>
         $(document).ready(function () {
-            $('#bangSinhVien').DataTable({
-                "language": {
-                    "sProcessing": "Đang xử lý...",
-                    "sLengthMenu": "Hiển thị _MENU_ mục",
-                    "sZeroRecords": "Không tìm thấy dòng nào phù hợp",
-                    "sInfo": "Đang xem _START_ đến _END_ trong tổng số _TOTAL_ mục",
-                    "sInfoEmpty": "Đang xem 0 đến 0 trong tổng số 0 mục",
-                    "sInfoFiltered": "(được lọc từ _MAX_ mục)",
-                    "sInfoPostFix": "",
-                    "sSearch": "Tìm kiếm:",
-                    "sUrl": "",
-                    "oPaginate": {
-                        "sFirst": "Đầu",
-                        "sPrevious": "Trước",
-                        "sNext": "Tiếp",
-                        "sLast": "Cuối"
-                    },
-                    "oAria": {
-                        "sSortAscending": ": Kích hoạt để sắp xếp cột tăng dần",
-                        "sSortDescending": ": Kích hoạt để sắp xếp cột giảm dần"
-                    }
-                }
-            });
-
-            if ($('#thongBaoHeThong').length > 0) {
-                setTimeout(function () {
-                    $('#thongBaoHeThong').fadeOut('slow');
-                }, 3000);
-            }
-            if ($('#loiHeThong').length > 0) {
-                setTimeout(function () {
-                    $('#loiHeThong').fadeOut('slow');
-                }, 3000);
-            }
+            $('#bangSinhVien').DataTable();
         });
 
         var svModal = new bootstrap.Modal(document.getElementById('svModal'));
         var isEditMode = false;
+        var timerMaSV = null;
 
         function previewImage(input) {
             if (input.files && input.files[0]) {
                 var reader = new FileReader();
-                reader.onload = function(e) { $('#imgPreview').attr('src', e.target.result).show(); }
+                reader.onload = function (e) { $('#imgPreview').attr('src', e.target.result).show(); };
                 reader.readAsDataURL(input.files[0]);
             }
         }
 
+        function thamSoLoc() {
+            return 'khoa=' + encodeURIComponent($('#filterKhoa').val() || '')
+                + '&nganh=' + encodeURIComponent($('#filterNganh').val() || '')
+                + '&trangThai=' + encodeURIComponent($('#filterTrangThai').val() || '');
+        }
+
         function locDuLieu() {
-            var khoa = encodeURIComponent($('#filterKhoa').val() || "");
-            var nganh = encodeURIComponent($('#filterNganh').val() || "");
-            var trangThai = encodeURIComponent($('#filterTrangThai').val() || "");
-            window.location.href = '@Url.Action("Index", "SinhVien")?khoa=' + khoa + '&nganh=' + nganh + '&trangThai=' + trangThai;
+            window.location.href = '@Url.Action("Index", "SinhVien")?' + thamSoLoc();
         }
 
         function xuatExcel() {
-            var khoa = encodeURIComponent($('#filterKhoa').val() || "");
-            var nganh = encodeURIComponent($('#filterNganh').val() || "");
-            var trangThai = encodeURIComponent($('#filterTrangThai').val() || "");
-            window.location.href = '@Url.Action("XuatExcel", "SinhVien")?khoa=' + khoa + '&nganh=' + nganh + '&trangThai=' + trangThai;
+            window.location.href = '@Url.Action("XuatExcel", "SinhVien")?' + thamSoLoc();
         }
 
+        // Chỉ hiển thị mã dự kiến; mã thật do server sinh khi lưu.
         function updateMaSV() {
             if (isEditMode) return;
-            var khoa = $('#KhoaNhapHoc').val() || "";
-            $.get('@Url.Action("GetNextMaSV", "SinhVien")', { khoa: khoa }, function (res) {
-                $('#MaSV').val(res.code);
-            });
+            clearTimeout(timerMaSV);
+            timerMaSV = setTimeout(function () {
+                var khoa = $('#KhoaNhapHoc').val() || '';
+                $.get('@Url.Action("GetNextMaSV", "SinhVien")', { khoa: khoa }, function (res) {
+                    $('#MaSV').val(res.code);
+                    $('#khoaChuanHoa').text(res.khoa ? ('Sẽ lưu là: ' + res.khoa) : (khoa ? 'Khóa chưa hợp lệ, nhập dạng K17' : ''));
+                });
+            }, 300);
         }
 
         function moFormThem() {
             isEditMode = false;
+            $('#CheDo').val('them');
             $('#modalTitle').text('Thêm sinh viên mới');
-            $('#HoTen, #NgaySinh, #SoDT, #Email, #KhoaNhapHoc, #NganhHoc, #fileAnh').val('');
-            $('#TrangThaiHocTap').val('Đang học');
+            $('#ghiChuMa').text('(dự kiến – tự sinh khi lưu)');
+            $('#MaSV, #HoTen, #NgaySinh, #SoDT, #Email, #KhoaNhapHoc, #NganhHoc, #fileAnh').val('');
+            $('#khoaChuanHoa').text('');
+            $('#GioiTinh').val('Nam');
+            $('#TrangThaiHocTap').val(@Html.Raw(Json.Encode(HangSo.TrangThaiSV.DangHoc)));
             $('#imgPreview').hide();
-            updateMaSV();
-
             svModal.show();
         }
 
-        function moFormSua(ma, ten, gt, ns, dt, email, khoa, nganh, tt, anh) {
+        $(document).on('click', '.btn-sua', function () {
+            var el = this;
             isEditMode = true;
+            $('#CheDo').val('sua');
             $('#modalTitle').text('Cập nhật thông tin sinh viên');
-            $('#MaSV').val(ma);
-            $('#HoTen').val(ten);
-            $('#GioiTinh').val(gt);
-            $('#NgaySinh').val(ns);
-            $('#SoDT').val(dt);
-            $('#Email').val(email);
-            $('#KhoaNhapHoc').val(khoa);
-            $('#NganhHoc').val(nganh);
-            $('#TrangThaiHocTap').val(tt);
+            $('#ghiChuMa').text('');
+            $('#khoaChuanHoa').text('');
+            $('#MaSV').val(layData(el, 'ma'));
+            $('#HoTen').val(layData(el, 'hoten'));
+            $('#GioiTinh').val(layData(el, 'gioitinh') || 'Nam');
+            $('#NgaySinh').val(layData(el, 'ngaysinh'));
+            $('#SoDT').val(layData(el, 'sodt'));
+            $('#Email').val(layData(el, 'email'));
+            $('#KhoaNhapHoc').val(layData(el, 'khoa'));
+            $('#NganhHoc').val(layData(el, 'nganh'));
+            $('#TrangThaiHocTap').val(layData(el, 'trangthai') || @Html.Raw(Json.Encode(HangSo.TrangThaiSV.DangHoc)));
             $('#fileAnh').val('');
+            var anh = layData(el, 'anh');
             if (anh) { $('#imgPreview').attr('src', anh).show(); } else { $('#imgPreview').hide(); }
             svModal.show();
-        }
+        });
     </script>
 }

@@ -1,0 +1,25 @@
+@* Hiển thị thông báo thành công / lỗi (TempData) – dùng chung cho các trang. *@
+@if (TempData["ThongBao"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert" id="thongBaoHeThong">
+        <i class="fa-solid fa-circle-check me-2"></i>@TempData["ThongBao"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    var dsLoi = TempData["DanhSachLoi"] as IEnumerable<string>;
+    <div class="alert alert-danger alert-dismissible fade show" role="alert" id="loiHeThong">
+        <i class="fa-solid fa-triangle-exclamation me-2"></i>@TempData["Error"]
+        @if (dsLoi != null && dsLoi.Any())
+        {
+            <ul class="mb-0 mt-2 small">
+                @foreach (var loi in dsLoi)
+                {
+                    <li>@loi</li>
+                }
+            </ul>
+        }
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}

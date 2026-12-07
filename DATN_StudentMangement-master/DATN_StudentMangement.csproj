@@ -164,6 +164,16 @@
     <Compile Include="Controllers\MonHocController.cs" />
     <Compile Include="Controllers\SinhVienController.cs" />
     <Compile Include="Controllers\TongQuanController.cs" />
+    <Compile Include="Filters\YeuCauQuyenAttribute.cs" />
+    <Compile Include="Helpers\AnhDaiDienHelper.cs" />
+    <Compile Include="Helpers\DiemHelper.cs" />
+    <Compile Include="Helpers\ExcelHelper.cs" />
+    <Compile Include="Helpers\GioiHanDangNhap.cs" />
+    <Compile Include="Helpers\HangSo.cs" />
+    <Compile Include="Helpers\HocKyHelper.cs" />
+    <Compile Include="Helpers\MatKhauHelper.cs" />
+    <Compile Include="Helpers\SinhMaHelper.cs" />
+    <Compile Include="Models\FormModels.cs" />
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>
@@ -255,6 +265,21 @@
     <Content Include="Scripts\jquery.validate.unobtrusive.js" />
     <Content Include="Scripts\jquery.validate.unobtrusive.min.js" />
     <Content Include="Scripts\modernizr-2.8.3.js" />
+    <Content Include="Scripts\sovia-common.js" />
+    <Content Include="Scripts\datatables\jquery.dataTables.min.js" />
+    <Content Include="Scripts\datatables\dataTables.bootstrap5.min.js" />
+    <Content Include="Scripts\chartjs\chart.umd.js" />
+    <Content Include="Content\datatables\dataTables.bootstrap5.min.css" />
+    <Content Include="Content\fontawesome\css\all.min.css" />
+    <Content Include="Content\fontawesome\webfonts\fa-brands-400.ttf" />
+    <Content Include="Content\fontawesome\webfonts\fa-brands-400.woff2" />
+    <Content Include="Content\fontawesome\webfonts\fa-regular-400.ttf" />
+    <Content Include="Content\fontawesome\webfonts\fa-regular-400.woff2" />
+    <Content Include="Content\fontawesome\webfonts\fa-solid-900.ttf" />
+    <Content Include="Content\fontawesome\webfonts\fa-solid-900.woff2" />
+    <Content Include="Content\fontawesome\webfonts\fa-v4compatibility.ttf" />
+    <Content Include="Content\fontawesome\webfonts\fa-v4compatibility.woff2" />
+    <Content Include="Content\Uploads\web.config" />
     <Content Include="Web.config" />
     <Content Include="Web.Debug.config">
       <DependentUpon>Web.config</DependentUpon>
@@ -266,11 +291,8 @@
     <Content Include="Views\_ViewStart.cshtml" />
     <Content Include="Views\Shared\Error.cshtml" />
     <Content Include="Views\Shared\_Layout.cshtml" />
-    <Content Include="Views\Home\About.cshtml" />
-    <Content Include="Views\Home\Contact.cshtml" />
-    <Content Include="Views\Home\Index.cshtml" />
+    <Content Include="Views\Shared\_ThongBao.cshtml" />
     <Content Include="Views\MonHoc\Index.cshtml" />
-    <Content Include="Views\Admin\DangNhap.cshtml" />
     <Content Include="Views\GiangVien\Index.cshtml" />
     <Content Include="Views\SinhVien\Index.cshtml" />
     <Content Include="Views\LopHP\Index.cshtml" />
