@@ -34,8 +34,9 @@ namespace DATN_StudentMangement.Filters
             string quyen = session == null ? null : session[HangSo.SessionKey.Quyen] as string;
 
             bool hopLe = !string.IsNullOrEmpty(quyen);
-            // Tài khoản giảng viên bắt buộc phải gắn với hồ sơ giảng viên.
+            // Tài khoản giảng viên / sinh viên bắt buộc phải gắn với hồ sơ tương ứng.
             if (hopLe && quyen == HangSo.Quyen.GiangVien && session[HangSo.SessionKey.MaGV] == null) hopLe = false;
+            if (hopLe && quyen == HangSo.Quyen.SinhVien && session[HangSo.SessionKey.MaSV] == null) hopLe = false;
 
             if (!hopLe)
             {
@@ -52,10 +53,32 @@ namespace DATN_StudentMangement.Filters
                 return;
             }
 
+            // Tài khoản mới cấp / vừa được đặt lại mật khẩu: phải đổi mật khẩu trước khi dùng chức năng khác.
+            if (session[HangSo.SessionKey.PhaiDoiMatKhau] as bool? == true && !LaTrangDoiMatKhau(filterContext))
+            {
+                if (LaRequestAjax(filterContext))
+                {
+                    filterContext.Result = new HttpStatusCodeResult(403, "Bạn cần đổi mật khẩu trước khi tiếp tục.");
+                }
+                else
+                {
+                    filterContext.Result = new RedirectToRouteResult(
+                        new RouteValueDictionary(new { controller = "HeThong", action = "DoiMatKhau" }));
+                }
+                return;
+            }
+
             if (_quyen.Length > 0 && !_quyen.Contains(quyen))
             {
                 filterContext.Result = new HttpStatusCodeResult(403, "Bạn không có quyền thực hiện chức năng này.");
             }
+        }
+
+        private static bool LaTrangDoiMatKhau(AuthorizationContext ctx)
+        {
+            var action = ctx.ActionDescriptor;
+            return string.Equals(action.ControllerDescriptor.ControllerName, "HeThong", StringComparison.OrdinalIgnoreCase)
+                   && string.Equals(action.ActionName, "DoiMatKhau", StringComparison.OrdinalIgnoreCase);
         }
 
         private static bool LaRequestAjax(AuthorizationContext ctx)

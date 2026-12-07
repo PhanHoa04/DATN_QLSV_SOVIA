@@ -14,10 +14,27 @@ namespace DATN_StudentMangement.Helpers
     {
         private const string TienTo = "PBKDF2";
         private const int SoVongLap = 100000;
+        /// <summary>
+        /// Số vòng lặp cho mật khẩu tạm tạo hàng loạt (tài khoản sinh viên, mật khẩu ban đầu = mã SV).
+        /// Băm 100.000 vòng cho hàng trăm tài khoản cùng lúc sẽ làm request rất chậm; mật khẩu tạm buộc phải đổi
+        /// ở lần đăng nhập đầu, và hash được nâng cấp lên <see cref="SoVongLap"/> ngay khi đăng nhập thành công.
+        /// </summary>
+        private const int SoVongLapTam = 1000;
         private const int DoDaiSalt = 16;   // byte
         private const int DoDaiHash = 32;   // byte
 
         public static string BamMatKhau(string matKhau)
+        {
+            return Bam(matKhau, SoVongLap);
+        }
+
+        /// <summary>Băm mật khẩu tạm (số vòng lặp thấp) – chỉ dùng khi tạo tài khoản hàng loạt.</summary>
+        public static string BamMatKhauTam(string matKhau)
+        {
+            return Bam(matKhau, SoVongLapTam);
+        }
+
+        private static string Bam(string matKhau, int soVongLap)
         {
             if (matKhau == null) throw new ArgumentNullException("matKhau");
 
@@ -27,8 +44,8 @@ namespace DATN_StudentMangement.Helpers
                 rng.GetBytes(salt);
             }
 
-            byte[] hash = TinhPbkdf2(matKhau, salt, SoVongLap);
-            return string.Join("$", TienTo, SoVongLap.ToString(), Convert.ToBase64String(salt), Convert.ToBase64String(hash));
+            byte[] hash = TinhPbkdf2(matKhau, salt, soVongLap);
+            return string.Join("$", TienTo, soVongLap.ToString(), Convert.ToBase64String(salt), Convert.ToBase64String(hash));
         }
 
         /// <summary>

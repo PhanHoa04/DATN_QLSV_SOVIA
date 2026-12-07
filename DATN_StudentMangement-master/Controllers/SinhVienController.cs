@@ -12,7 +12,7 @@ using OfficeOpenXml;
 
 namespace DATN_StudentMangement.Controllers
 {
-    [YeuCauQuyen(HangSo.Quyen.Admin)]
+    [YeuCauQuyen(HangSo.Quyen.PhongDaoTao)]
     public class SinhVienController : BaseController
     {
         public ActionResult Index(string khoa, string nganh, string trangThai)
@@ -20,6 +20,7 @@ namespace DATN_StudentMangement.Controllers
             ViewBag.DSKhoa = db.Sinhviens.Select(s => s.KhoaNhapHoc).Distinct().Where(k => k != null && k != "").OrderBy(k => k).ToList();
             ViewBag.DSNganh = db.Sinhviens.Select(s => s.NganhHoc).Distinct().Where(n => n != null && n != "").OrderBy(n => n).ToList();
             ViewBag.DSTrangThai = HangSo.TrangThaiSV.TatCa;
+            ViewBag.DSLopHanhChinh = db.LopHanhChinhs.OrderBy(l => l.MaLop).ToList();
 
             var dsSinhVien = LocSinhVien(khoa, nganh, trangThai).ToList();
 
@@ -76,6 +77,12 @@ namespace DATN_StudentMangement.Controllers
                 BaoLoi("Trạng thái học tập không hợp lệ.");
                 return RedirectToAction("Index");
             }
+            string maLop = string.IsNullOrWhiteSpace(form.MaLop) ? null : form.MaLop.Trim();
+            if (maLop != null && db.LopHanhChinhs.Find(maLop) == null)
+            {
+                BaoLoi("Lớp hành chính " + maLop + " không tồn tại.");
+                return RedirectToAction("Index");
+            }
             string loiAnh = AnhDaiDienHelper.KiemTra(fileAnh);
             if (loiAnh != null)
             {
@@ -109,6 +116,11 @@ namespace DATN_StudentMangement.Controllers
             sv.KhoaNhapHoc = khoa;
             sv.NganhHoc = form.NganhHoc;
             sv.TrangThaiHocTap = string.IsNullOrEmpty(form.TrangThaiHocTap) ? HangSo.TrangThaiSV.DangHoc : form.TrangThaiHocTap;
+            sv.MaLop = maLop;
+
+            // Sinh viên mới được cấp tài khoản ngay: tên đăng nhập = mã SV, mật khẩu ban đầu = mã SV (buộc đổi khi đăng nhập lần đầu).
+            bool daTaoTaiKhoan = !laSua && TaiKhoanSinhVienHelper.TaoNeuChuaCo(db, sv);
+            if (laSua && sv.TaiKhoan != null) sv.TaiKhoan.HoTen = sv.HoTen;
 
             string anhCu = null, anhMoi = null;
             if (fileAnh != null && fileAnh.ContentLength > 0)
@@ -133,7 +145,8 @@ namespace DATN_StudentMangement.Controllers
             if (anhCu != null) AnhDaiDienHelper.XoaAnhCu(Server, anhCu, AnhDangDuocDung);
 
             ThongBao(laSua ? "Cập nhật thông tin sinh viên thành công."
-                           : "Thêm mới sinh viên thành công. Mã sinh viên: " + sv.MaSV + ".");
+                           : "Thêm mới sinh viên thành công. Mã sinh viên: " + sv.MaSV + "."
+                             + (daTaoTaiKhoan ? " Tài khoản đăng nhập: " + sv.MaSV + ", mật khẩu ban đầu là mã sinh viên." : ""));
             return RedirectToAction("Index");
         }
 
@@ -254,6 +267,7 @@ namespace DATN_StudentMangement.Controllers
                     try
                     {
                         db.Sinhviens.AddRange(dsMoi);
+                        foreach (var svMoi in dsMoi) TaiKhoanSinhVienHelper.TaoNeuChuaCo(db, svMoi);
                         db.SaveChanges();
                         tran.Commit();
                     }
@@ -266,7 +280,7 @@ namespace DATN_StudentMangement.Controllers
                     }
                 }
 
-                ThongBao("Đã thêm thành công " + dsMoi.Count + " sinh viên từ tệp Excel.");
+                ThongBao("Đã thêm thành công " + dsMoi.Count + " sinh viên từ tệp Excel (kèm tài khoản đăng nhập: tên đăng nhập và mật khẩu ban đầu là mã sinh viên).");
             }
             return RedirectToAction("Index");
         }
@@ -275,12 +289,12 @@ namespace DATN_StudentMangement.Controllers
         public ActionResult XuatExcel(string khoa, string nganh, string trangThai)
         {
             var dsSinhVien = LocSinhVien(khoa, nganh, trangThai).ToList();
-            string[] tieuDe = { "Mã SV", "Họ và tên", "Giới tính", "Ngày sinh", "Số điện thoại", "Email", "Khóa", "Ngành học", "Trạng thái" };
+            string[] tieuDe = { "Mã SV", "Họ và tên", "Giới tính", "Ngày sinh", "Số điện thoại", "Email", "Khóa", "Ngành học", "Trạng thái", "Lớp" };
             var cacDong = dsSinhVien.Select(sv => new object[]
             {
                 sv.MaSV, sv.HoTen, sv.GioiTinh,
                 sv.NgaySinh.HasValue ? sv.NgaySinh.Value.ToString("dd/MM/yyyy") : "",
-                sv.SoDT, sv.Email, sv.KhoaNhapHoc, sv.NganhHoc, sv.TrangThaiHocTap
+                sv.SoDT, sv.Email, sv.KhoaNhapHoc, sv.NganhHoc, sv.TrangThaiHocTap, sv.MaLop
             });
 
             byte[] noiDung = ExcelHelper.TaoFile("DanhSachSinhVien", tieuDe, cacDong);
@@ -306,7 +320,10 @@ namespace DATN_StudentMangement.Controllers
             string anh = sv.AnhDaiDien;
             try
             {
+                // Xóa luôn tài khoản đăng nhập của sinh viên (EF xóa hồ sơ trước, tài khoản sau theo khóa ngoại).
+                var tk = sv.MaTK.HasValue ? db.TaiKhoans.Find(sv.MaTK.Value) : null;
                 db.Sinhviens.Remove(sv);
+                if (tk != null && tk.Quyen == HangSo.Quyen.SinhVien) db.TaiKhoans.Remove(tk);
                 db.SaveChanges();
             }
             catch (DbUpdateException ex)

@@ -5,11 +5,23 @@
     Layout = "~/Views/Shared/_Layout.cshtml";
 
     string quyen = Session[HangSo.SessionKey.Quyen] as string;
-    bool isLocked = lhp.TrangThai == HangSo.TrangThaiLop.DaKhoa;
-    bool isAdmin = quyen == HangSo.Quyen.Admin;
-    bool isAuthorizedGV = quyen == HangSo.Quyen.GiangVien && (Session[HangSo.SessionKey.MaGV] as string) == lhp.MaGV;
-    bool canEditScores = (isAdmin || isAuthorizedGV) && !isLocked;
-    bool canManageStudents = isAdmin && !isLocked;
+    bool laPDT = quyen == HangSo.Quyen.PhongDaoTao;
+    // Bảng điểm đã gửi duyệt / đã công bố → không sửa điểm, không đổi danh sách lớp.
+    bool isLocked = !BangDiemHelper.ChoPhepSuaLop(lhp);
+    string trangThaiBD = TrangThaiBangDiem.ChuanHoa(lhp.TrangThaiBangDiem);
+    bool canEditScores = ViewBag.CoTheNhapDiem ?? false;          // chỉ giảng viên phụ trách lớp
+    bool canManageStudents = ViewBag.CoTheSuaDanhSach ?? false;   // chỉ Phòng Đào tạo
+
+    var ketQua = (Model ?? Enumerable.Empty<DATN_StudentMangement.Models.ChiTietLopHP>())
+        .ToDictionary(ct => ct.MaSV, ct => QuyCheHelper.DanhGia(ct, lhp));
+    var cacLoc = new[]
+    {
+        new { Ma = "", Ten = "Tất cả", SoLuong = ketQua.Count, Mau = "bg-secondary" },
+        new { Ma = KetQuaHocPhan.Dat.ToString(), Ten = "Đạt", SoLuong = ketQua.Values.Count(k => k == KetQuaHocPhan.Dat), Mau = "bg-success" },
+        new { Ma = KetQuaHocPhan.KhongDat.ToString(), Ten = "Không đạt", SoLuong = ketQua.Values.Count(k => k == KetQuaHocPhan.KhongDat), Mau = "bg-danger" },
+        new { Ma = KetQuaHocPhan.CamThi.ToString(), Ten = "Cấm thi", SoLuong = ketQua.Values.Count(k => k == KetQuaHocPhan.CamThi), Mau = "bg-dark" },
+        new { Ma = KetQuaHocPhan.ChuaCoDiem.ToString(), Ten = "Chưa có điểm", SoLuong = ketQua.Values.Count(k => k == KetQuaHocPhan.ChuaCoDiem), Mau = "bg-secondary" }
+    };
 
     int siSoHienTai = ViewBag.SiSoHienTai ?? 0;
     int? conTrong = lhp.SiSoToiDa.HasValue ? (int?)Math.Max(0, lhp.SiSoToiDa.Value - siSoHienTai) : null;
@@ -29,16 +41,35 @@
             Giảng viên: @(lhp.GiangVien != null ? lhp.GiangVien.HoTen : "Chưa phân công") |
             Kỳ: @lhp.HocKi | Năm: @lhp.NamHoc | Thứ: @lhp.Thu | Buổi: @lhp.Buoi |
             Tỷ lệ điểm: TX1 @(lhp.Monhoc != null ? lhp.Monhoc.TyLeTX1 : null)% – TX2 @(lhp.Monhoc != null ? lhp.Monhoc.TyLeTX2 : null)% – Thi @(lhp.Monhoc != null ? lhp.Monhoc.TyLeThi : null)% |
-            Trạng thái: <span class="badge @(isLocked ? "bg-danger" : "bg-success")">@lhp.TrangThai</span>
+            Số buổi học: @QuyCheHelper.SoBuoiHoc(lhp) (cấm thi khi vắng quá @QuyCheHelper.SoBuoiVangToiDa(lhp) buổi) |
+            Bảng điểm:
+            <a href="@Url.Action("ChiTiet", "BangDiem", new { id = lhp.MaLHP })" class="text-decoration-none" title="Xem bảng điểm, quy trình duyệt">
+                <span class="badge @TrangThaiBangDiem.Mau(trangThaiBD)"><i class="fa-solid @TrangThaiBangDiem.BieuTuong(trangThaiBD) me-1"></i>@trangThaiBD</span>
+            </a>
         </p>
+        @if (BangDiemHelper.BiTraLai(lhp))
+        {
+            <div class="alert alert-danger py-2 small mb-2">
+                <i class="fa-solid fa-rotate-left me-1"></i> Bảng điểm bị trả lại – @lhp.LyDoTraLai
+            </div>
+        }
         @if (isLocked)
         {
             <div class="alert alert-secondary py-2 small mb-0">
-                <i class="fa-solid fa-lock me-1"></i> Lớp đã khóa: không thể sửa điểm hay thêm/xóa sinh viên.
-                @if (isAdmin)
+                <i class="fa-solid fa-lock me-1"></i> Bảng điểm đang ở trạng thái "@trangThaiBD": không thể sửa điểm hay thêm/xóa sinh viên.
+                @if (laPDT)
                 {
-                    <text>Admin có thể mở khóa lớp ở trang danh sách lớp học phần.</text>
+                    <text>Phòng Đào tạo có thể trả lại / mở lại bảng điểm ở trang <a href="@Url.Action("ChiTiet", "BangDiem", new { id = lhp.MaLHP })">Bảng điểm</a>.</text>
                 }
+            </div>
+        }
+        else if (canEditScores)
+        {
+            <div class="alert alert-info py-2 small mb-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span><i class="fa-solid fa-circle-info me-1"></i> Nhập đủ điểm và số buổi vắng cho cả lớp, sau đó gửi bảng điểm cho Trưởng khoa duyệt.</span>
+                <a href="@Url.Action("ChiTiet", "BangDiem", new { id = lhp.MaLHP })" class="btn btn-sm btn-primary">
+                    <i class="fa-solid fa-paper-plane"></i> Kiểm tra &amp; gửi duyệt
+                </a>
             </div>
         }
     </div>
@@ -75,6 +106,10 @@
             <a href="@Url.Action("XuatExcelSinhVien", "LopHP", new { id = lhp.MaLHP })" class="btn btn-outline-success">
                 <i class="fa-solid fa-file-export"></i> Xuất Excel
             </a>
+            <a href="@Url.Action("XuatKhongDat", "BaoCao", new { MaLHP = lhp.MaLHP, PhamVi = "tatca" })" class="btn btn-outline-danger ms-1"
+               title="Danh sách sinh viên không đạt / cấm thi của lớp này">
+                <i class="fa-solid fa-user-xmark"></i> DS không đạt (Excel)
+            </a>
             @if (canEditScores)
             {
                 using (Html.BeginForm("ImportExcelSinhVien", "LopHP", FormMethod.Post, new { enctype = "multipart/form-data", @class = "d-inline-block" }))
@@ -83,7 +118,7 @@
                     <input type="hidden" name="maLHP" value="@lhp.MaLHP" />
                     <input type="file" name="fileExcel" id="fileExcelLHP" style="display: none;" accept=".xlsx" onchange="this.form.submit()" />
                     <button type="button" class="btn btn-success ms-1" onclick="document.getElementById('fileExcelLHP').click()"
-                            title="Cùng mẫu với file Xuất Excel. Cột: Mã SV | Họ tên | Số buổi vắng | TX1 | TX2 | Thi. Ô trống = giữ nguyên điểm cũ.@(isAdmin ? "" : " Giảng viên chỉ cập nhật điểm sinh viên đã có trong lớp.")">
+                            title="Cùng mẫu với file Xuất Excel. Cột: Mã SV | Họ tên | Số buổi vắng | TX1 | TX2 | Thi. Ô trống = giữ nguyên điểm cũ. Chỉ cập nhật điểm sinh viên đã có trong lớp.">
                         <i class="fa-solid fa-file-import"></i> Nhập điểm từ Excel
                     </button>
                 }
@@ -97,6 +132,17 @@
         </div>
     </div>
 
+    <ul class="nav nav-pills mb-3 flex-wrap" id="locKetQua">
+        @foreach (var l in cacLoc)
+        {
+            <li class="nav-item">
+                <a href="#" class="nav-link @(l.Ma == "" ? "active" : "")" data-loc="@l.Ma">
+                    @l.Ten <span class="badge @l.Mau ms-1">@l.SoLuong</span>
+                </a>
+            </li>
+        }
+    </ul>
+
     <div class="table-responsive">
         <table class="table table-bordered align-middle table-hover" id="bangDiemLop" style="width:100%">
             <thead class="table-light text-center">
@@ -109,6 +155,7 @@
                     <th style="width: 80px;">Thi</th>
                     <th style="width: 80px;">Tổng kết</th>
                     <th style="width: 80px;">Điểm chữ</th>
+                    <th>Kết quả</th>
                     @if (canEditScores || canManageStudents)
                     {
                         <th>Thao tác</th>
@@ -121,7 +168,8 @@
                     foreach (var item in Model)
                     {
                         string formId = "form_" + item.MaSV;
-                        <tr>
+                        var kq = ketQua[item.MaSV];
+                        <tr data-kq="@kq.ToString()">
                             <td class="text-center fw-bold">@item.MaSV</td>
                             <td>@(item.Sinhvien != null ? item.Sinhvien.HoTen : "")</td>
                             <td>
@@ -137,7 +185,8 @@
                                 <input type="number" step="0.01" form="@formId" name="diemThi" value="@DiemHelper.HienThi(item.DiemThi)" class="form-control form-control-sm text-center" @(canEditScores ? "" : "disabled") min="0" max="10" />
                             </td>
                             <td class="text-center fw-bold text-primary">@DiemHelper.HienThi(item.DiemTongKet)</td>
-                            <td class="text-center fw-bold text-danger">@DiemHelper.DiemChu(item.DiemTongKet)</td>
+                            <td class="text-center fw-bold text-danger">@QuyCheHelper.DiemChu(item, lhp)</td>
+                            <td class="text-center"><span class="badge @QuyCheHelper.MauKetQua(kq)">@QuyCheHelper.TenKetQua(kq)</span></td>
 
                             @if (canEditScores || canManageStudents)
                             {
@@ -225,7 +274,21 @@
 @section scripts {
     <script>
         $(document).ready(function () {
-            $('#bangDiemLop').DataTable();
+            var locHienTai = '';
+            $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
+                if (settings.nTable.id !== 'bangDiemLop' || locHienTai === '') return true;
+                var row = settings.aoData[dataIndex].nTr;
+                return row && row.getAttribute('data-kq') === locHienTai;
+            });
+            var bang = $('#bangDiemLop').DataTable();
+
+            $('#locKetQua').on('click', 'a[data-loc]', function (e) {
+                e.preventDefault();
+                $('#locKetQua a').removeClass('active');
+                $(this).addClass('active');
+                locHienTai = layData(this, 'loc');
+                bang.draw();
+            });
         });
 
         function capNhatSoDaChon() {

@@ -14,6 +14,12 @@ namespace DATN_StudentMangement.Models
     
     public partial class ChiTietLopHP
     {
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2214:DoNotCallOverridableMethodsInConstructors")]
+        public ChiTietLopHP()
+        {
+            this.PhucKhaos = new HashSet<PhucKhao>();
+        }
+    
         public string MaLHP { get; set; }
         public string MaSV { get; set; }
         public Nullable<double> DiemTX1 { get; set; }
@@ -24,5 +30,7 @@ namespace DATN_StudentMangement.Models
     
         public virtual LopHP LopHP { get; set; }
         public virtual Sinhvien Sinhvien { get; set; }
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+        public virtual ICollection<PhucKhao> PhucKhaos { get; set; }
     }
 }

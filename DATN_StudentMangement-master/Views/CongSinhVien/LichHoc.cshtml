@@ -1,0 +1,91 @@
+@model List<DATN_StudentMangement.Models.LopHP>
+@{
+    ViewBag.Title = "Lịch học";
+    var dsHocKy = ViewBag.DSHocKy as List<ThongTinHocKy> ?? new List<ThongTinHocKy>();
+    string namHoc = ViewBag.NamHoc as string ?? "";
+    string hocKi = ViewBag.HocKi as string ?? "";
+    var cacThu = HangSo.DanhSachThu;
+    var cacBuoi = HangSo.DanhSachBuoi;
+    var chuaXepLich = Model.Where(l => string.IsNullOrEmpty(l.Thu) || string.IsNullOrEmpty(l.Buoi)
+                                       || !cacThu.Contains(l.Thu) || !cacBuoi.Contains(l.Buoi)).ToList();
+}
+
+<div class="card-custom">
+    @Html.Partial("_ThongBao")
+
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <h4 class="m-0 text-uppercase text-primary"><i class="fa-solid fa-calendar-week me-2"></i>Lịch học @hocKi @namHoc</h4>
+        <a href="@Url.Action("Index")" class="btn btn-outline-secondary"><i class="fa-solid fa-arrow-left"></i> Trang sinh viên</a>
+    </div>
+
+    @if (dsHocKy.Count > 0)
+    {
+        <ul class="nav nav-pills mb-4 flex-wrap">
+            @foreach (var hk in dsHocKy)
+            {
+                <li class="nav-item">
+                    <a class="nav-link @(hk.NamHoc == namHoc && hk.HocKi == hocKi ? "active" : "")"
+                       href="@Url.Action("LichHoc", new { namHoc = hk.NamHoc, hocKi = hk.HocKi })">@hk.HocKi @hk.NamHoc</a>
+                </li>
+            }
+        </ul>
+    }
+
+    @if (Model.Count == 0)
+    {
+        <div class="alert alert-light border">Bạn không có lớp học phần nào trong @hocKi @namHoc.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle text-center">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:90px">Buổi</th>
+                        @foreach (var thu in cacThu)
+                        {
+                            <th>@thu</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var buoi in cacBuoi)
+                    {
+                        <tr>
+                            <th class="table-light">@buoi</th>
+                            @foreach (var thu in cacThu)
+                            {
+                                var lopO = Model.Where(l => l.Thu == thu && l.Buoi == buoi).ToList();
+                                <td class="@(lopO.Count > 1 ? "table-danger" : "")" style="min-width:120px">
+                                    @foreach (var l in lopO)
+                                    {
+                                        <div class="p-2 mb-1 rounded bg-primary bg-opacity-10 text-start small">
+                                            <div class="fw-bold text-primary">@(l.Monhoc != null ? l.Monhoc.TenMH : l.MaMH)</div>
+                                            <div class="text-muted">@(l.GiangVien != null ? l.GiangVien.HoTen : "Chưa phân công")</div>
+                                            <div class="text-muted">@l.MaLHP</div>
+                                        </div>
+                                    }
+                                    @if (lopO.Count > 1)
+                                    {
+                                        <div class="small text-danger"><i class="fa-solid fa-triangle-exclamation"></i> Trùng lịch</div>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        if (chuaXepLich.Count > 0)
+        {
+            <h6 class="mt-3">Lớp chưa có lịch cố định</h6>
+            <ul>
+                @foreach (var l in chuaXepLich)
+                {
+                    <li>@(l.Monhoc != null ? l.Monhoc.TenMH : l.MaMH) – @l.MaLHP</li>
+                }
+            </ul>
+        }
+    }
+</div>

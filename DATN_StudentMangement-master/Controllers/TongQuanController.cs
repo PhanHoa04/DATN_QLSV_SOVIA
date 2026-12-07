@@ -1,12 +1,13 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
 using System.Web.Mvc;
 using DATN_StudentMangement.Filters;
 using DATN_StudentMangement.Helpers;
 
 namespace DATN_StudentMangement.Controllers
 {
-    // Trang tổng quan và endpoint JSON thống kê chỉ dành cho Admin (trước đây GetThongKeKhoa không cần đăng nhập).
-    [YeuCauQuyen(HangSo.Quyen.Admin)]
+    // Trang tổng quan và endpoint JSON thống kê: Phòng Đào tạo và Lãnh đạo trường (trước đây GetThongKeKhoa không cần đăng nhập).
+    [YeuCauQuyen(HangSo.Quyen.PhongDaoTao, HangSo.Quyen.LanhDao)]
     public class TongQuanController : BaseController
     {
         public ActionResult Index()
@@ -41,6 +42,25 @@ namespace DATN_StudentMangement.Controllers
             ViewBag.TongSinhVien = db.Sinhviens.Count();
             ViewBag.TongGiangVien = db.GiangViens.Count();
             ViewBag.TongLopHP = db.LopHPs.Count(l => l.TrangThai != HangSo.TrangThaiLop.DaKhoa);
+
+            // Tiến độ bảng điểm toàn trường theo quy trình Đang nhập → Chờ duyệt → Đã duyệt → Đã công bố.
+            var demTrangThai = db.LopHPs
+                .GroupBy(l => l.TrangThaiBangDiem)
+                .Select(g => new { TrangThai = g.Key, SoLuong = g.Count() })
+                .ToList();
+            ViewBag.TienDoBangDiem = TrangThaiBangDiem.TatCa.ToDictionary(
+                t => t,
+                t => demTrangThai.Where(x => TrangThaiBangDiem.ChuanHoa(x.TrangThai) == t).Sum(x => x.SoLuong));
+
+            // Việc Phòng Đào tạo cần xử lý (Lãnh đạo chỉ xem số liệu, không có thao tác).
+            if (LaPhongDaoTao)
+            {
+                var homNay = DateTime.Today;
+                ViewBag.SoLopQuaHan = db.LopHPs.Where(l => l.TrangThaiBangDiem == TrangThaiBangDiem.DangNhap).ToList()
+                    .Count(l => HocKyHelper.QuaHanNhapDiem(l, homNay));
+                ViewBag.SoPhucKhaoChoTiepNhan = db.PhucKhaos.Count(p => p.TrangThai == TrangThaiPhucKhao.ChoTiepNhan);
+                ViewBag.SoLopChuaPhanCong = db.LopHPs.Count(l => l.MaGV == null && l.TrangThai != HangSo.TrangThaiLop.DaKhoa);
+            }
 
             return View();
         }

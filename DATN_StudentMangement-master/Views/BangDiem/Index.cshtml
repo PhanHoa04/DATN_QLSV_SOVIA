@@ -1,0 +1,216 @@
+@model List<DATN_StudentMangement.Models.BangDiemDong>
+@{
+    ViewBag.Title = "Bảng điểm";
+    string quyen = Session[HangSo.SessionKey.Quyen] as string;
+    bool laPDT = quyen == HangSo.Quyen.PhongDaoTao;
+    bool laGV = quyen == HangSo.Quyen.GiangVien;
+    string trangThai = ViewBag.TrangThai as string ?? "";
+    string namHoc = ViewBag.NamHoc as string ?? "";
+    string hocKi = ViewBag.HocKi as string ?? "";
+    string maKhoa = ViewBag.MaKhoa as string ?? "";
+    string phamVi = ViewBag.PhamVi as string ?? "";
+    string khoaTK = ViewBag.KhoaTruongKhoa as string;
+    var dsNamHoc = ViewBag.DSNamHoc as List<string> ?? new List<string>();
+    var dsKhoa = ViewBag.DSKhoa as List<Khoa> ?? new List<Khoa>();
+    bool cheDoCongBo = laPDT && trangThai == TrangThaiBangDiem.DaDuyet && Model.Count > 0;
+    var cacTrangThai = new List<string> { "" };
+    cacTrangThai.AddRange(TrangThaiBangDiem.TatCa);
+}
+
+<div class="card-custom">
+    @Html.Partial("_ThongBao")
+
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h4 class="m-0 text-uppercase text-primary"><i class="fa-solid fa-clipboard-check me-2"></i>Bảng điểm &amp; quy trình duyệt</h4>
+        @if (laPDT)
+        {
+            <a href="@Url.Action("Index", new { trangThai = TrangThaiBangDiem.DaDuyet })" class="btn btn-success">
+                <i class="fa-solid fa-bullhorn"></i> Bảng điểm chờ công bố
+            </a>
+        }
+    </div>
+
+    <div class="d-flex align-items-center gap-2 small text-muted mb-3 flex-wrap">
+        @foreach (var tt in TrangThaiBangDiem.TatCa)
+        {
+            <span class="badge @TrangThaiBangDiem.Mau(tt)"><i class="fa-solid @TrangThaiBangDiem.BieuTuong(tt) me-1"></i>@tt</span>
+            if (tt != TrangThaiBangDiem.DaCongBo)
+            {
+                <i class="fa-solid fa-arrow-right"></i>
+            }
+        }
+        <span class="ms-2">Giảng viên gửi → Trưởng khoa duyệt → Phòng Đào tạo công bố (sinh viên xem được điểm, bảng điểm bị khóa).</span>
+    </div>
+
+    @if (laGV && khoaTK != null)
+    {
+        <ul class="nav nav-tabs mb-3">
+            <li class="nav-item">
+                <a class="nav-link @(phamVi != "khoa" ? "active" : "")" href="@Url.Action("Index", new { phamVi = "cuatoi" })">Lớp tôi dạy</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(phamVi == "khoa" ? "active" : "")" href="@Url.Action("Index", new { phamVi = "khoa", trangThai = TrangThaiBangDiem.ChoDuyet })">
+                    Khoa tôi quản lý (Trưởng khoa)
+                </a>
+            </li>
+        </ul>
+    }
+
+    <form method="get" action="@Url.Action("Index")" class="row g-2 mb-3 bg-light p-3 rounded mx-0 align-items-end">
+        <input type="hidden" name="phamVi" value="@phamVi" />
+        <div class="col-md-3">
+            <label class="form-label small fw-bold">Trạng thái bảng điểm</label>
+            <select name="trangThai" class="form-select" onchange="this.form.submit()">
+                @foreach (var tt in cacTrangThai)
+                {
+                    <option value="@tt" @(tt == trangThai ? "selected" : "")>@(tt == "" ? "-- Tất cả --" : tt)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-bold">Năm học</label>
+            <select name="namHoc" class="form-select" onchange="this.form.submit()">
+                <option value="">-- Tất cả --</option>
+                @foreach (var n in dsNamHoc)
+                {
+                    <option value="@n" @(n == namHoc ? "selected" : "")>@n</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-bold">Học kỳ</label>
+            <select name="hocKi" class="form-select" onchange="this.form.submit()">
+                <option value="">-- Tất cả --</option>
+                @foreach (var hk in HangSo.HocKy.TatCa)
+                {
+                    <option value="@hk" @(hk == hocKi ? "selected" : "")>@hk</option>
+                }
+            </select>
+        </div>
+        @if (!laGV)
+        {
+            <div class="col-md-4">
+                <label class="form-label small fw-bold">Khoa quản lý môn</label>
+                <select name="maKhoa" class="form-select" onchange="this.form.submit()">
+                    <option value="">-- Tất cả khoa --</option>
+                    @foreach (var k in dsKhoa)
+                    {
+                        <option value="@k.MaKhoa" @(k.MaKhoa == maKhoa ? "selected" : "")>@k.TenKhoa</option>
+                    }
+                </select>
+            </div>
+        }
+    </form>
+
+    @if (cheDoCongBo)
+    {
+        <div class="alert alert-success d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span><i class="fa-solid fa-circle-info me-1"></i>Chọn các bảng điểm đã được Trưởng khoa duyệt để công bố đồng loạt.</span>
+            <button type="submit" form="formCongBoNhieu" class="btn btn-success btn-sm"
+                    onclick="return xacNhanCongBo();">
+                <i class="fa-solid fa-bullhorn"></i> Công bố các bảng điểm đã chọn
+            </button>
+        </div>
+    }
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle" id="bangBangDiem" style="width:100%">
+            <thead class="table-light text-center">
+                <tr>
+                    @if (cheDoCongBo)
+                    {
+                        <th style="width:36px"><input type="checkbox" class="form-check-input" id="chonTatCa" title="Chọn tất cả" /></th>
+                    }
+                    <th>Lớp học phần</th>
+                    <th>Môn học</th>
+                    <th>Giảng viên</th>
+                    <th>Khoa</th>
+                    <th>Học kỳ</th>
+                    <th>Sĩ số</th>
+                    <th>Trạng thái</th>
+                    <th>Mốc thời gian</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var x in Model)
+                {
+                    bool biTraLai = x.TrangThaiBangDiem == TrangThaiBangDiem.DangNhap && !string.IsNullOrEmpty(x.LyDoTraLai);
+                    DateTime? moc = x.NgayCongBo ?? x.NgayDuyet ?? x.NgayGui;
+                    <tr>
+                        @if (cheDoCongBo)
+                        {
+                            <td class="text-center"><input type="checkbox" class="form-check-input chon-lop" name="dsMaLHP" value="@x.MaLHP" form="formCongBoNhieu" /></td>
+                        }
+                        <td class="fw-bold"><a href="@Url.Action("ChiTiet", new { id = x.MaLHP })">@x.MaLHP</a></td>
+                        <td>@x.TenMH</td>
+                        <td>@(x.TenGV ?? "Chưa phân công")</td>
+                        <td class="text-center">@x.MaKhoa</td>
+                        <td class="text-center" data-order="@KetQuaHocTapHelper.ThuTuHocKy(x.NamHoc, x.HocKi)">@x.HocKi @x.NamHoc</td>
+                        <td class="text-center">@x.SiSo</td>
+                        <td class="text-center">
+                            <span class="badge @TrangThaiBangDiem.Mau(x.TrangThaiBangDiem)">
+                                <i class="fa-solid @TrangThaiBangDiem.BieuTuong(x.TrangThaiBangDiem) me-1"></i>@x.TrangThaiBangDiem
+                            </span>
+                            @if (biTraLai)
+                            {
+                                <div><span class="badge bg-danger mt-1" title="@x.LyDoTraLai">Bị trả lại</span></div>
+                            }
+                        </td>
+                        <td class="text-center small" data-order="@(moc.HasValue ? moc.Value.ToString("yyyyMMddHHmm") : "0")">
+                            @if (x.NgayCongBo.HasValue)
+                            {
+                                <span>Công bố @x.NgayCongBo.Value.ToString("dd/MM/yyyy")</span>
+                            }
+                            else if (x.NgayDuyet.HasValue)
+                            {
+                                <span>Duyệt @x.NgayDuyet.Value.ToString("dd/MM/yyyy")</span>
+                            }
+                            else if (x.NgayGui.HasValue && x.TrangThaiBangDiem == TrangThaiBangDiem.ChoDuyet)
+                            {
+                                <span>Gửi @x.NgayGui.Value.ToString("dd/MM/yyyy")</span>
+                            }
+                        </td>
+                        <td class="text-center">
+                            <a href="@Url.Action("ChiTiet", new { id = x.MaLHP })" class="btn btn-sm btn-outline-primary" title="Xem bảng điểm">
+                                <i class="fa-solid fa-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (cheDoCongBo)
+{
+    using (Html.BeginForm("CongBoNhieu", "BangDiem", FormMethod.Post, new { id = "formCongBoNhieu" }))
+    {
+        @Html.AntiForgeryToken()
+    }
+}
+
+@section scripts {
+    <script>
+        $(function () {
+            var coChon = @(cheDoCongBo ? "true" : "false");
+            $('#bangBangDiem').DataTable({
+                // Khi công bố đồng loạt: hiển thị mọi dòng để ô chọn không bị ẩn ở trang khác.
+                paging: !coChon,
+                pageLength: 25,
+                order: [[coChon ? 5 : 4, 'desc'], [coChon ? 1 : 0, 'asc']],
+                columnDefs: coChon ? [{ orderable: false, targets: [0, 9] }] : [{ orderable: false, targets: [8] }]
+            });
+            $('#chonTatCa').on('change', function () {
+                $('.chon-lop').prop('checked', this.checked);
+            });
+        });
+
+        function xacNhanCongBo() {
+            var n = $('.chon-lop:checked').length;
+            if (n === 0) { alert('Hãy chọn ít nhất một bảng điểm.'); return false; }
+            return confirm('Công bố ' + n + ' bảng điểm? Sinh viên sẽ xem được điểm và bảng điểm bị khóa.');
+        }
+    </script>
+}

@@ -11,12 +11,13 @@ using OfficeOpenXml;
 
 namespace DATN_StudentMangement.Controllers
 {
-    [YeuCauQuyen(HangSo.Quyen.Admin)]
+    [YeuCauQuyen(HangSo.Quyen.PhongDaoTao)]
     public class MonHocController : BaseController
     {
         public ActionResult Index()
         {
             ViewBag.NextMaMH = SinhMaHelper.MaMHKeTiep(db);
+            ViewBag.DSKhoa = db.Khoas.OrderBy(k => k.TenKhoa).ToList();
             return View(db.Monhocs.OrderBy(m => m.MaMH).ToList());
         }
 
@@ -28,6 +29,13 @@ namespace DATN_StudentMangement.Controllers
             if (!ModelState.IsValid)
             {
                 BaoLoi(LoiModelState());
+                return RedirectToAction("Index");
+            }
+
+            string maKhoa = string.IsNullOrWhiteSpace(form.MaKhoa) ? null : form.MaKhoa.Trim();
+            if (maKhoa != null && db.Khoas.Find(maKhoa) == null)
+            {
+                BaoLoi("Khoa " + maKhoa + " không tồn tại.");
                 return RedirectToAction("Index");
             }
 
@@ -55,12 +63,20 @@ namespace DATN_StudentMangement.Controllers
             monHoc.TyLeTX1 = form.TyLeTX1;
             monHoc.TyLeTX2 = form.TyLeTX2;
             monHoc.TyLeThi = form.TyLeThi;
+            monHoc.MaKhoa = maKhoa;
 
-            // Đổi tỷ lệ → tính lại điểm tổng kết của các lớp chưa khóa thuộc môn này (dùng chung 1 công thức).
+            // Đổi tỷ lệ → tính lại điểm tổng kết các lớp của môn mà bảng điểm còn "Đang nhập" (dùng chung 1 công thức).
+            // Bảng điểm đã gửi duyệt / đã công bố giữ nguyên kết quả đã duyệt; mỗi thay đổi được ghi lịch sử sửa điểm.
             if (doiTyLe)
             {
-                var dsDiem = db.ChiTietLopHPs.Where(c => c.LopHP.MaMH == monHoc.MaMH && c.LopHP.TrangThai != HangSo.TrangThaiLop.DaKhoa).ToList();
-                foreach (var ct in dsDiem) DiemHelper.CapNhatTongKet(ct, monHoc);
+                var dsDiem = db.ChiTietLopHPs.Where(c => c.LopHP.MaMH == monHoc.MaMH && c.LopHP.TrangThaiBangDiem == TrangThaiBangDiem.DangNhap).ToList();
+                foreach (var ct in dsDiem)
+                {
+                    double? tongKetCu = ct.DiemTongKet;
+                    DiemHelper.CapNhatTongKet(ct, monHoc);
+                    NhatKyHelper.GhiSuaDiem(db, ct.MaLHP, ct.MaSV, TenDangNhapHienTai,
+                        BangDiemHelper.MoTaDoiTongKet(tongKetCu, ct.DiemTongKet), "Đổi tỷ lệ điểm môn " + monHoc.MaMH);
+                }
             }
 
             try

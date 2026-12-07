@@ -7,10 +7,22 @@ namespace DATN_StudentMangement.Helpers
     /// </summary>
     public static class HangSo
     {
+        /// <summary>
+        /// Quyền gốc lưu ở cột TaiKhoan.Quyen. Trưởng khoa và Cố vấn học tập không phải quyền riêng:
+        /// đó là giảng viên được gán thêm vai trò qua dữ liệu (Khoa.MaTruongKhoa, LopHanhChinh.MaGVCoVan).
+        /// </summary>
         public static class Quyen
         {
+            /// <summary>Quản trị hệ thống: tài khoản, danh mục khoa, nhật ký hệ thống.</summary>
             public const string Admin = "Admin";
+            /// <summary>Phòng Đào tạo: hồ sơ sinh viên/giảng viên, môn học, lớp, công bố điểm, phúc khảo.</summary>
+            public const string PhongDaoTao = "PhongDaoTao";
             public const string GiangVien = "GiangVien";
+            public const string SinhVien = "SinhVien";
+            /// <summary>Lãnh đạo trường: chỉ xem tổng quan và báo cáo.</summary>
+            public const string LanhDao = "LanhDao";
+
+            public static readonly IList<string> TatCa = new[] { Admin, PhongDaoTao, GiangVien, SinhVien, LanhDao };
         }
 
         public static class SessionKey
@@ -20,6 +32,12 @@ namespace DATN_StudentMangement.Helpers
             public const string MaTK = "MaTK";
             public const string MaGV = "MaGV";
             public const string HoTen = "HoTen";
+            public const string MaSV = "MaSV";
+            /// <summary>true: tài khoản phải đổi mật khẩu trước khi dùng các chức năng khác.</summary>
+            public const string PhaiDoiMatKhau = "PhaiDoiMatKhau";
+            /// <summary>Cờ hiển thị menu (tính lúc đăng nhập); các thao tác vẫn kiểm tra lại trong CSDL.</summary>
+            public const string LaTruongKhoa = "LaTruongKhoa";
+            public const string LaCoVan = "LaCoVan";
         }
 
         public static class TrangThaiLop

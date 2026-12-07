@@ -1,0 +1,126 @@
+@model List<DATN_StudentMangement.Models.PhanCongDong>
+@{
+    var khoa = ViewBag.Khoa as Khoa;
+    ViewBag.Title = "Phân công giảng viên";
+    var dsGV = ViewBag.DSGiangVien as List<GiangVien> ?? new List<GiangVien>();
+    var soLop = ViewBag.SoLopTheoGV as Dictionary<string, int> ?? new Dictionary<string, int>();
+    var dsNamHoc = ViewBag.DSNamHoc as List<string> ?? new List<string>();
+    string namHoc = ViewBag.NamHoc as string ?? "";
+    string hocKi = ViewBag.HocKi as string ?? "";
+}
+
+<div class="card-custom">
+    @Html.Partial("_ThongBao")
+
+    <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
+        <div>
+            <h4 class="m-0 text-uppercase text-primary"><i class="fa-solid fa-user-plus me-2"></i>Phân công giảng viên</h4>
+            <div class="text-muted">@(khoa != null ? khoa.TenKhoa : "") · @hocKi @namHoc</div>
+        </div>
+        <div class="d-flex gap-2">
+            <form method="get" action="@Url.Action("PhanCong")" class="d-flex gap-2">
+                <select name="namHoc" class="form-select">
+                    @foreach (var n in dsNamHoc)
+                    {
+                        <option value="@n" @(n == namHoc ? "selected" : "")>@n</option>
+                    }
+                </select>
+                <select name="hocKi" class="form-select">
+                    @foreach (var hk in HangSo.HocKy.TatCa)
+                    {
+                        <option value="@hk" @(hk == hocKi ? "selected" : "")>@hk</option>
+                    }
+                </select>
+                <button type="submit" class="btn btn-primary text-nowrap"><i class="fa-solid fa-filter"></i> Xem</button>
+            </form>
+            <a href="@Url.Action("Index", new { namHoc, hocKi })" class="btn btn-outline-secondary text-nowrap"><i class="fa-solid fa-arrow-left"></i> Tổng quan</a>
+        </div>
+    </div>
+
+    <div class="alert alert-info small py-2">
+        Chỉ đổi được giảng viên khi bảng điểm còn "Đang nhập". Hệ thống không cho phân công nếu giảng viên đã có lớp khác cùng thứ, cùng buổi
+        trong học kỳ. Số trong ngoặc là số lớp giảng viên đang dạy trong kỳ (mọi khoa).
+    </div>
+
+    <div class="row g-4">
+        <div class="col-xl-9">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle" id="bangPhanCong" style="width:100%">
+                    <thead class="table-light text-center">
+                        <tr>
+                            <th>Lớp học phần</th>
+                            <th>Môn học</th>
+                            <th>Lịch</th>
+                            <th>Sĩ số</th>
+                            <th>Bảng điểm</th>
+                            <th style="min-width:320px">Giảng viên</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var x in Model)
+                        {
+                            bool duocDoi = x.TrangThaiBangDiem == TrangThaiBangDiem.DangNhap;
+                            <tr class="@(x.MaGV == null ? "table-warning" : "")">
+                                <td class="fw-bold">@x.MaLHP</td>
+                                <td>@x.TenMH</td>
+                                <td class="text-center">@x.Thu @x.Buoi</td>
+                                <td class="text-center">@x.SiSo</td>
+                                <td class="text-center"><span class="badge @TrangThaiBangDiem.Mau(x.TrangThaiBangDiem)">@x.TrangThaiBangDiem</span></td>
+                                <td>
+                                    @if (duocDoi)
+                                    {
+                                        using (Html.BeginForm("PhanCong", "TruongKhoa", FormMethod.Post, new { @class = "d-flex gap-2" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="maLHP" value="@x.MaLHP" />
+                                            <select name="maGV" class="form-select form-select-sm" required>
+                                                <option value="">-- Chọn giảng viên --</option>
+                                                @foreach (var gv in dsGV)
+                                                {
+                                                    <option value="@gv.MaGV" @(gv.MaGV == x.MaGV ? "selected" : "")>
+                                                        @gv.MaGV – @gv.HoTen (@(soLop.ContainsKey(gv.MaGV) ? soLop[gv.MaGV] : 0))
+                                                    </option>
+                                                }
+                                                @if (x.MaGV != null && !dsGV.Any(g => g.MaGV == x.MaGV))
+                                                {
+                                                    <option value="@x.MaGV" selected disabled>@x.MaGV – @x.TenGV (khoa khác)</option>
+                                                }
+                                            </select>
+                                            <button type="submit" class="btn btn-sm btn-primary text-nowrap">Lưu</button>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span>@(x.TenGV ?? "Chưa phân công")</span>
+                                        <span class="text-muted small ms-1"><i class="fa-solid fa-lock"></i> bảng điểm đã gửi</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="col-xl-3">
+            <h6 class="fw-bold">Khối lượng giảng dạy trong kỳ</h6>
+            <ul class="list-group small">
+                @foreach (var gv in dsGV.OrderByDescending(g => soLop.ContainsKey(g.MaGV) ? soLop[g.MaGV] : 0).ThenBy(g => g.MaGV))
+                {
+                    int n = soLop.ContainsKey(gv.MaGV) ? soLop[gv.MaGV] : 0;
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>@gv.HoTen <span class="text-muted">(@gv.MaGV)</span></span>
+                        <span class="badge @(n == 0 ? "bg-light text-dark border" : "bg-primary")">@n lớp</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        $(function () {
+            $('#bangPhanCong').DataTable({ paging: false, info: false, ordering: false });
+        });
+    </script>
+}

@@ -49,6 +49,10 @@ namespace DATN_StudentMangement.Models
 
         [StringLength(50)]
         public string TrangThaiHocTap { get; set; }
+
+        /// <summary>Lớp hành chính (lớp sinh hoạt); để trống = chưa xếp lớp.</summary>
+        [StringLength(20)]
+        public string MaLop { get; set; }
     }
 
     public class GiangVienForm
@@ -85,6 +89,10 @@ namespace DATN_StudentMangement.Models
         [StringLength(100)]
         public string ChuyenNganh { get; set; }
 
+        /// <summary>Khoa công tác; để trống = chưa thuộc khoa nào.</summary>
+        [StringLength(20)]
+        public string MaKhoa { get; set; }
+
         /// <summary>Bắt buộc khi thêm mới; khi sửa để trống = giữ mật khẩu cũ.</summary>
         [StringLength(100, MinimumLength = HangSo.DoDaiMatKhauToiThieu, ErrorMessage = "Mật khẩu phải có từ 6 đến 100 ký tự.")]
         [DataType(DataType.Password)]
@@ -117,6 +125,10 @@ namespace DATN_StudentMangement.Models
         [Required(ErrorMessage = "Vui lòng nhập tỷ lệ thi.")]
         [Range(0, 100, ErrorMessage = "Tỷ lệ thi phải từ 0 đến 100.")]
         public int? TyLeThi { get; set; }
+
+        /// <summary>Khoa quản lý môn (Trưởng khoa này duyệt bảng điểm các lớp của môn).</summary>
+        [StringLength(20)]
+        public string MaKhoa { get; set; }
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
@@ -159,6 +171,10 @@ namespace DATN_StudentMangement.Models
         [Required(ErrorMessage = "Vui lòng nhập sĩ số tối đa.")]
         [Range(1, 500, ErrorMessage = "Sĩ số tối đa phải từ 1 đến 500.")]
         public int? SiSoToiDa { get; set; }
+
+        /// <summary>Số buổi học của lớp (căn cứ xét cấm thi); để trống = tính theo số tín chỉ của môn.</summary>
+        [Range(1, 200, ErrorMessage = "Số buổi học phải từ 1 đến 200.")]
+        public int? SoBuoiHoc { get; set; }
     }
 
     public class CapNhatDiemForm

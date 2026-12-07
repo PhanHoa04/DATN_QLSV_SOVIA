@@ -17,15 +17,24 @@ namespace DATN_StudentMangement.Models
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2214:DoNotCallOverridableMethodsInConstructors")]
         public TaiKhoan()
         {
+            this.HoatDong = true;
+            this.PhaiDoiMatKhau = false;
             this.GiangViens = new HashSet<GiangVien>();
+            this.Sinhviens = new HashSet<Sinhvien>();
         }
     
         public int Id { get; set; }
         public string TenDangNhap { get; set; }
         public string MatKhau { get; set; }
         public string Quyen { get; set; }
+        public string HoTen { get; set; }
+        public bool HoatDong { get; set; }
+        public bool PhaiDoiMatKhau { get; set; }
+        public Nullable<System.DateTime> LanDangNhapCuoi { get; set; }
     
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<GiangVien> GiangViens { get; set; }
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+        public virtual ICollection<Sinhvien> Sinhviens { get; set; }
     }
 }

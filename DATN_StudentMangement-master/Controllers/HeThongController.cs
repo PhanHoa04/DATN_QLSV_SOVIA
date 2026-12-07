@@ -23,7 +23,11 @@ namespace DATN_StudentMangement.Controllers
             public string TenDangNhap;
             public int MaTK;
             public string MaGV;
+            public string MaSV;
             public string HoTen;
+            public bool PhaiDoiMatKhau;
+            public bool LaTruongKhoa;
+            public bool LaCoVan;
         }
 
         [HttpGet]
@@ -56,40 +60,80 @@ namespace DATN_StudentMangement.Controllers
             if (tk == null || !MatKhauHelper.KiemTra(matKhau, tk.MatKhau, out canNangCap))
             {
                 GioiHanDangNhap.GhiNhanSai(tenDangNhap);
+                NhatKyHelper.Ghi(db, tenDangNhap, NhatKyHelper.HanhDong.DangNhapThatBai, "Tài khoản",
+                    tk == null ? "Tên đăng nhập không tồn tại" : "Sai mật khẩu");
+                db.SaveChanges();
                 ViewBag.ErrorMessage = "Tên đăng nhập hoặc mật khẩu không chính xác.";
                 return View();
             }
 
-            var phien = new PhienDangNhap { Quyen = tk.Quyen, TenDangNhap = tk.TenDangNhap, MaTK = tk.Id };
-            if (tk.Quyen == HangSo.Quyen.Admin)
+            // Chỉ báo tài khoản bị khóa sau khi mật khẩu đúng, để không lộ trạng thái tài khoản cho người đoán mật khẩu.
+            if (!tk.HoatDong)
             {
-                phien.HoTen = "Quản trị viên";
-            }
-            else if (tk.Quyen == HangSo.Quyen.GiangVien)
-            {
-                var gv = db.GiangViens.FirstOrDefault(g => g.MaTK == tk.Id);
-                if (gv == null)
-                {
-                    ViewBag.ErrorMessage = "Tài khoản giảng viên này chưa được gắn với hồ sơ giảng viên. Vui lòng liên hệ quản trị viên.";
-                    return View();
-                }
-                phien.MaGV = gv.MaGV;
-                phien.HoTen = gv.HoTen;
-            }
-            else
-            {
-                ViewBag.ErrorMessage = "Tài khoản không có quyền truy cập hệ thống.";
+                NhatKyHelper.Ghi(db, tk.TenDangNhap, NhatKyHelper.HanhDong.DangNhapThatBai, "Tài khoản", "Tài khoản đang bị khóa");
+                db.SaveChanges();
+                ViewBag.ErrorMessage = "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị hệ thống.";
                 return View();
+            }
+
+            var phien = new PhienDangNhap
+            {
+                Quyen = tk.Quyen,
+                TenDangNhap = tk.TenDangNhap,
+                MaTK = tk.Id,
+                PhaiDoiMatKhau = tk.PhaiDoiMatKhau
+            };
+            switch (tk.Quyen)
+            {
+                case HangSo.Quyen.Admin:
+                case HangSo.Quyen.PhongDaoTao:
+                case HangSo.Quyen.LanhDao:
+                    phien.HoTen = string.IsNullOrWhiteSpace(tk.HoTen) ? PhanQuyenHelper.TenQuyen(tk.Quyen) : tk.HoTen;
+                    break;
+
+                case HangSo.Quyen.GiangVien:
+                    {
+                        var gv = db.GiangViens.FirstOrDefault(g => g.MaTK == tk.Id);
+                        if (gv == null)
+                        {
+                            ViewBag.ErrorMessage = "Tài khoản giảng viên này chưa được gắn với hồ sơ giảng viên. Vui lòng liên hệ Phòng Đào tạo.";
+                            return View();
+                        }
+                        phien.MaGV = gv.MaGV;
+                        phien.HoTen = gv.HoTen;
+                        phien.LaTruongKhoa = db.Khoas.Any(k => k.MaTruongKhoa == gv.MaGV);
+                        phien.LaCoVan = db.LopHanhChinhs.Any(l => l.MaGVCoVan == gv.MaGV);
+                        break;
+                    }
+
+                case HangSo.Quyen.SinhVien:
+                    {
+                        var sv = db.Sinhviens.FirstOrDefault(s => s.MaTK == tk.Id);
+                        if (sv == null)
+                        {
+                            ViewBag.ErrorMessage = "Tài khoản sinh viên này chưa được gắn với hồ sơ sinh viên. Vui lòng liên hệ Phòng Đào tạo.";
+                            return View();
+                        }
+                        phien.MaSV = sv.MaSV;
+                        phien.HoTen = sv.HoTen;
+                        break;
+                    }
+
+                default:
+                    ViewBag.ErrorMessage = "Tài khoản không có quyền truy cập hệ thống.";
+                    return View();
             }
 
             GioiHanDangNhap.XoaBoDem(tenDangNhap);
 
-            // Tự nâng cấp hash cũ (SHA-256 không salt) sang PBKDF2 ngay khi đăng nhập thành công.
+            // Tự nâng cấp hash cũ (SHA-256 không salt, hoặc mật khẩu tạm ít vòng lặp) sang PBKDF2 chuẩn ngay khi đăng nhập thành công.
             if (canNangCap)
             {
                 tk.MatKhau = MatKhauHelper.BamMatKhau(matKhau);
-                db.SaveChanges();
             }
+            tk.LanDangNhapCuoi = DateTime.Now;
+            NhatKyHelper.Ghi(db, tk.TenDangNhap, NhatKyHelper.HanhDong.DangNhap, "Tài khoản", PhanQuyenHelper.TenQuyen(tk.Quyen));
+            db.SaveChanges();
 
             // Chống session fixation: bỏ session hiện tại + xóa cookie Session ID, rồi tạo session mới ở request kế tiếp.
             string token = Guid.NewGuid().ToString("N");
@@ -122,8 +166,15 @@ namespace DATN_StudentMangement.Controllers
             Session[HangSo.SessionKey.MaTK] = phien.MaTK;
             Session[HangSo.SessionKey.HoTen] = phien.HoTen;
             if (phien.MaGV != null) Session[HangSo.SessionKey.MaGV] = phien.MaGV;
+            if (phien.MaSV != null) Session[HangSo.SessionKey.MaSV] = phien.MaSV;
+            Session[HangSo.SessionKey.PhaiDoiMatKhau] = phien.PhaiDoiMatKhau;
+            Session[HangSo.SessionKey.LaTruongKhoa] = phien.LaTruongKhoa;
+            Session[HangSo.SessionKey.LaCoVan] = phien.LaCoVan;
 
-            return RedirectToAction("Index", "LopHP");
+            if (phien.PhaiDoiMatKhau) return RedirectToAction("DoiMatKhau");
+
+            var trangChu = PhanQuyenHelper.TrangChu(phien.Quyen);
+            return RedirectToAction(trangChu.Action, trangChu.Controller);
         }
 
         public ActionResult DangXuat()
@@ -152,8 +203,7 @@ namespace DATN_StudentMangement.Controllers
                 return View();
             }
 
-            int maTK = Convert.ToInt32(Session[HangSo.SessionKey.MaTK]);
-            var tk = db.TaiKhoans.Find(maTK);
+            var tk = MaTKHienTai.HasValue ? db.TaiKhoans.Find(MaTKHienTai.Value) : null;
             if (tk == null) return RedirectToAction("DangNhap", "HeThong");
 
             bool canNangCap;
@@ -163,11 +213,21 @@ namespace DATN_StudentMangement.Controllers
                 return View();
             }
 
+            if (form.MatKhauMoi == form.MatKhauCu)
+            {
+                ViewBag.ErrorMessage = "Mật khẩu mới phải khác mật khẩu hiện tại.";
+                return View();
+            }
+
             tk.MatKhau = MatKhauHelper.BamMatKhau(form.MatKhauMoi);
+            tk.PhaiDoiMatKhau = false;
+            GhiNhatKy(NhatKyHelper.HanhDong.DoiMatKhau, "Tài khoản " + tk.TenDangNhap, null);
             db.SaveChanges();
+            Session[HangSo.SessionKey.PhaiDoiMatKhau] = false;
 
             ThongBao("Đổi mật khẩu thành công.");
-            return RedirectToAction("Index", "LopHP");
+            var trangChu = PhanQuyenHelper.TrangChu(QuyenHienTai);
+            return RedirectToAction(trangChu.Action, trangChu.Controller);
         }
 
         private static string TenCookieSession()

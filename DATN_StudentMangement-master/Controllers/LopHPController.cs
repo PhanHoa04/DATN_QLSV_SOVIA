@@ -12,14 +12,16 @@ using OfficeOpenXml;
 
 namespace DATN_StudentMangement.Controllers
 {
-    // Mặc định: Admin và Giảng viên. Các action chỉ dành cho Admin gắn thêm [YeuCauQuyen(HangSo.Quyen.Admin)]
+    // Mặc định: Phòng Đào tạo và Giảng viên. Các action chỉ dành cho Phòng Đào tạo gắn thêm [YeuCauQuyen(HangSo.Quyen.PhongDaoTao)]
     // (bộ lọc ở cấp action thay thế bộ lọc ở cấp controller).
-    [YeuCauQuyen(HangSo.Quyen.Admin, HangSo.Quyen.GiangVien)]
+    // Điểm chỉ do giảng viên phụ trách lớp nhập, khi bảng điểm đang ở trạng thái "Đang nhập";
+    // duyệt / công bố / mở lại bảng điểm nằm ở BangDiemController.
+    [YeuCauQuyen(HangSo.Quyen.PhongDaoTao, HangSo.Quyen.GiangVien)]
     public class LopHPController : BaseController
     {
         public ActionResult Index(string namHoc, string hocKi, string thu)
         {
-            // Không còn tự khóa lớp (ghi DB) trong request GET: Admin chủ động khóa bằng nút "Khóa các lớp quá hạn".
+            // Không tự khóa lớp trong request GET: lớp được khóa khi Phòng Đào tạo công bố bảng điểm.
             var query = db.LopHPs.Include(l => l.Monhoc).Include(l => l.GiangVien).AsQueryable();
 
             if (LaGiangVien)
@@ -53,7 +55,7 @@ namespace DATN_StudentMangement.Controllers
                 .Select(g => new { g.Key, SoLuong = g.Count() })
                 .ToDictionary(x => x.Key, x => x.SoLuong);
 
-            if (LaAdmin)
+            if (LaPhongDaoTao)
             {
                 ViewBag.DSMonHoc = db.Monhocs.OrderBy(m => m.TenMH).ToList();
                 ViewBag.DSGiangVien = db.GiangViens.OrderBy(g => g.HoTen).ToList();
@@ -62,8 +64,9 @@ namespace DATN_StudentMangement.Controllers
                     .Union(namHocTrongDB.Where(HocKyHelper.NamHocHopLe))
                     .OrderBy(n => n).ToList();
 
+                // Lớp đã quá hạn nộp điểm mà bảng điểm vẫn chưa gửi duyệt → Phòng Đào tạo nhắc giảng viên.
                 var homNay = DateTime.Today;
-                ViewBag.SoLopQuaHan = db.LopHPs.Where(l => l.TrangThai != HangSo.TrangThaiLop.DaKhoa).ToList()
+                ViewBag.SoLopQuaHan = db.LopHPs.Where(l => l.TrangThaiBangDiem == TrangThaiBangDiem.DangNhap).ToList()
                     .Count(l => HocKyHelper.QuaHanNhapDiem(l, homNay));
             }
 
@@ -71,7 +74,7 @@ namespace DATN_StudentMangement.Controllers
         }
 
         [HttpPost]
-        [YeuCauQuyen(HangSo.Quyen.Admin)]
+        [YeuCauQuyen(HangSo.Quyen.PhongDaoTao)]
         [ValidateAntiForgeryToken]
         public ActionResult LuuThongTin(LopHPForm form)
         {
@@ -107,9 +110,10 @@ namespace DATN_StudentMangement.Controllers
                     BaoLoi("Không tìm thấy lớp học phần cần cập nhật.");
                     return RedirectToAction("Index");
                 }
-                if (lhp.TrangThai == HangSo.TrangThaiLop.DaKhoa)
+                if (!BangDiemHelper.ChoPhepSuaLop(lhp))
                 {
-                    BaoLoi("Lớp " + lhp.MaLHP + " đã khóa nên không thể sửa. Hãy mở khóa lớp trước.");
+                    BaoLoi("Bảng điểm lớp " + lhp.MaLHP + " đang ở trạng thái \"" + TrangThaiBangDiem.ChuanHoa(lhp.TrangThaiBangDiem)
+                           + "\" nên không thể sửa thông tin lớp.");
                     return RedirectToAction("Index");
                 }
                 int soSVHienTai = lhp.ChiTietLopHPs.Count;
@@ -160,12 +164,19 @@ namespace DATN_StudentMangement.Controllers
             lhp.Thu = form.Thu;
             lhp.Buoi = form.Buoi;
             lhp.SiSoToiDa = form.SiSoToiDa;
+            lhp.SoBuoiHoc = form.SoBuoiHoc;
 
             if (doiMon)
             {
                 // Đổi môn → tỷ lệ điểm đổi theo → tính lại điểm tổng kết của lớp.
                 var monMoi = db.Monhocs.Find(form.MaMH);
-                foreach (var ct in lhp.ChiTietLopHPs) DiemHelper.CapNhatTongKet(ct, monMoi);
+                foreach (var ct in lhp.ChiTietLopHPs)
+                {
+                    double? tongKetCu = ct.DiemTongKet;
+                    DiemHelper.CapNhatTongKet(ct, monMoi);
+                    NhatKyHelper.GhiSuaDiem(db, lhp.MaLHP, ct.MaSV, TenDangNhapHienTai,
+                        BangDiemHelper.MoTaDoiTongKet(tongKetCu, ct.DiemTongKet), "Đổi môn học của lớp sang " + form.MaMH);
+                }
             }
 
             try
@@ -184,7 +195,7 @@ namespace DATN_StudentMangement.Controllers
         }
 
         [HttpPost]
-        [YeuCauQuyen(HangSo.Quyen.Admin)]
+        [YeuCauQuyen(HangSo.Quyen.PhongDaoTao)]
         [ValidateAntiForgeryToken]
         public ActionResult Xoa(string id)
         {
@@ -194,9 +205,9 @@ namespace DATN_StudentMangement.Controllers
                 BaoLoi("Không tìm thấy lớp học phần cần xóa.");
                 return RedirectToAction("Index");
             }
-            if (lhp.TrangThai == HangSo.TrangThaiLop.DaKhoa)
+            if (!BangDiemHelper.ChoPhepSuaLop(lhp))
             {
-                BaoLoi("Lớp " + lhp.MaLHP + " đã khóa nên không thể xóa.");
+                BaoLoi("Lớp " + lhp.MaLHP + " đã gửi duyệt / công bố bảng điểm nên không thể xóa.");
                 return RedirectToAction("Index");
             }
             // Không cho xóa lớp đã có sinh viên/điểm (trước đây FK ON DELETE CASCADE xóa luôn toàn bộ điểm).
@@ -219,57 +230,6 @@ namespace DATN_StudentMangement.Controllers
             }
 
             ThongBao("Xóa lớp học phần thành công.");
-            return RedirectToAction("Index");
-        }
-
-        [HttpPost]
-        [YeuCauQuyen(HangSo.Quyen.Admin)]
-        [ValidateAntiForgeryToken]
-        public ActionResult KhoaLop(string id)
-        {
-            var lhp = string.IsNullOrEmpty(id) ? null : db.LopHPs.Find(id);
-            if (lhp == null)
-            {
-                BaoLoi("Không tìm thấy lớp học phần.");
-                return RedirectToAction("Index");
-            }
-            lhp.TrangThai = HangSo.TrangThaiLop.DaKhoa;
-            db.SaveChanges();
-            ThongBao("Đã khóa lớp " + lhp.MaLHP + ". Giảng viên không thể sửa điểm lớp này nữa.");
-            return RedirectToAction("Index");
-        }
-
-        [HttpPost]
-        [YeuCauQuyen(HangSo.Quyen.Admin)]
-        [ValidateAntiForgeryToken]
-        public ActionResult MoKhoaLop(string id)
-        {
-            var lhp = string.IsNullOrEmpty(id) ? null : db.LopHPs.Find(id);
-            if (lhp == null)
-            {
-                BaoLoi("Không tìm thấy lớp học phần.");
-                return RedirectToAction("Index");
-            }
-            lhp.TrangThai = HangSo.TrangThaiLop.MoDangKy;
-            db.SaveChanges();
-            ThongBao("Đã mở khóa lớp " + lhp.MaLHP + ". Có thể sửa thông tin lớp và nhập điểm lại.");
-            return RedirectToAction("Index");
-        }
-
-        /// <summary>Khóa tất cả lớp đã quá hạn nộp điểm (kết thúc học kỳ + <see cref="HangSo.SoNgayHanNhapDiem"/> ngày).</summary>
-        [HttpPost]
-        [YeuCauQuyen(HangSo.Quyen.Admin)]
-        [ValidateAntiForgeryToken]
-        public ActionResult KhoaLopQuaHan()
-        {
-            var homNay = DateTime.Today;
-            var dsQuaHan = db.LopHPs.Where(l => l.TrangThai != HangSo.TrangThaiLop.DaKhoa).ToList()
-                .Where(l => HocKyHelper.QuaHanNhapDiem(l, homNay)).ToList();
-
-            foreach (var lhp in dsQuaHan) lhp.TrangThai = HangSo.TrangThaiLop.DaKhoa;
-            db.SaveChanges();
-
-            ThongBao(dsQuaHan.Count == 0 ? "Không có lớp nào quá hạn nộp điểm." : "Đã khóa " + dsQuaHan.Count + " lớp quá hạn nộp điểm.");
             return RedirectToAction("Index");
         }
 
@@ -296,7 +256,9 @@ namespace DATN_StudentMangement.Controllers
             ViewBag.TyLeDat = dsCoDiem.Count > 0 ? (double?)Math.Round(dsCoDiem.Count(d => d >= HangSo.DiemDat) * 100.0 / dsCoDiem.Count, 1) : null;
             ViewBag.SiSoHienTai = db.ChiTietLopHPs.Count(c => c.MaLHP == id);
 
-            if (LaAdmin && lhp.TrangThai != HangSo.TrangThaiLop.DaKhoa)
+            ViewBag.CoTheNhapDiem = PhanQuyenHelper.CoTheNhapDiem(lhp, QuyenHienTai, MaGVHienTai);
+            ViewBag.CoTheSuaDanhSach = LaPhongDaoTao && BangDiemHelper.ChoPhepSuaLop(lhp);
+            if ((bool)ViewBag.CoTheSuaDanhSach)
             {
                 ViewBag.DSSinhVienNgoaiLop = db.Sinhviens
                     .Where(s => !db.ChiTietLopHPs.Any(c => c.MaLHP == id && c.MaSV == s.MaSV))
@@ -319,15 +281,15 @@ namespace DATN_StudentMangement.Controllers
         }
 
         [HttpPost]
-        [YeuCauQuyen(HangSo.Quyen.Admin)]
+        [YeuCauQuyen(HangSo.Quyen.PhongDaoTao)]
         [ValidateAntiForgeryToken]
         public ActionResult ThemNhieuSinhVien(string maLHP, string[] selectedMaSV)
         {
             var targetClass = string.IsNullOrEmpty(maLHP) ? null : db.LopHPs.Find(maLHP);
             if (targetClass == null) return HttpNotFound();
-            if (targetClass.TrangThai == HangSo.TrangThaiLop.DaKhoa)
+            if (!BangDiemHelper.ChoPhepSuaLop(targetClass))
             {
-                BaoLoi("Lớp đã khóa, không thể thêm sinh viên.");
+                BaoLoi("Bảng điểm lớp đã gửi duyệt / công bố, không thể thêm sinh viên.");
                 return RedirectToAction("DanhSachSinhVien", new { id = maLHP });
             }
             if (selectedMaSV == null || selectedMaSV.Length == 0)
@@ -382,19 +344,24 @@ namespace DATN_StudentMangement.Controllers
         }
 
         [HttpPost]
-        [YeuCauQuyen(HangSo.Quyen.Admin)]
+        [YeuCauQuyen(HangSo.Quyen.PhongDaoTao)]
         [ValidateAntiForgeryToken]
         public ActionResult XoaSinhVienKhoiLop(string maLHP, string maSV)
         {
             var lhp = string.IsNullOrEmpty(maLHP) ? null : db.LopHPs.Find(maLHP);
             if (lhp == null) return HttpNotFound();
-            if (lhp.TrangThai == HangSo.TrangThaiLop.DaKhoa)
+            if (!BangDiemHelper.ChoPhepSuaLop(lhp))
             {
-                BaoLoi("Lớp đã khóa, không thể xóa sinh viên khỏi lớp.");
+                BaoLoi("Bảng điểm lớp đã gửi duyệt / công bố, không thể xóa sinh viên khỏi lớp.");
                 return RedirectToAction("DanhSachSinhVien", new { id = maLHP });
             }
 
             var ct = db.ChiTietLopHPs.FirstOrDefault(k => k.MaLHP == maLHP && k.MaSV == maSV);
+            if (ct != null && ct.PhucKhaos.Any())
+            {
+                BaoLoi("Sinh viên " + maSV + " đã có đơn phúc khảo ở lớp này nên không thể xóa khỏi lớp.");
+                return RedirectToAction("DanhSachSinhVien", new { id = maLHP });
+            }
             if (ct != null)
             {
                 db.ChiTietLopHPs.Remove(ct);
@@ -410,11 +377,13 @@ namespace DATN_StudentMangement.Controllers
         {
             var lhp = form == null || string.IsNullOrEmpty(form.MaLHP) ? null : db.LopHPs.Find(form.MaLHP);
             if (lhp == null) return HttpNotFound();
-            if (!CoQuyenVoiLop(lhp)) return new HttpStatusCodeResult(403, "Bạn không có quyền sửa điểm lớp này.");
+            if (!LaGiangVien || lhp.MaGV != MaGVHienTai)
+                return new HttpStatusCodeResult(403, "Chỉ giảng viên phụ trách lớp mới được nhập điểm.");
 
-            if (lhp.TrangThai == HangSo.TrangThaiLop.DaKhoa)
+            if (!BangDiemHelper.ChoPhepSuaDiem(lhp))
             {
-                BaoLoi("Lớp đã khóa, không thể sửa điểm.");
+                BaoLoi("Bảng điểm đang ở trạng thái \"" + TrangThaiBangDiem.ChuanHoa(lhp.TrangThaiBangDiem)
+                       + "\", không thể sửa điểm. Cần Trưởng khoa / Phòng Đào tạo trả lại hoặc mở lại bảng điểm.");
                 return RedirectToAction("DanhSachSinhVien", new { id = lhp.MaLHP });
             }
             if (!ModelState.IsValid)
@@ -430,6 +399,9 @@ namespace DATN_StudentMangement.Controllers
                 return RedirectToAction("DanhSachSinhVien", new { id = lhp.MaLHP });
             }
 
+            double? tx1Cu = ct.DiemTX1, tx2Cu = ct.DiemTX2, thiCu = ct.DiemThi, tongKetCu = ct.DiemTongKet;
+            int? vangCu = ct.SoBuoiVang;
+
             // Ô để trống = chưa có điểm (null).
             ct.DiemTX1 = form.DiemTX1;
             ct.DiemTX2 = form.DiemTX2;
@@ -437,6 +409,8 @@ namespace DATN_StudentMangement.Controllers
             ct.SoBuoiVang = form.SoBuoiVang ?? 0;
             DiemHelper.CapNhatTongKet(ct, lhp.Monhoc);
 
+            NhatKyHelper.GhiSuaDiem(db, lhp.MaLHP, ct.MaSV, TenDangNhapHienTai,
+                BangDiemHelper.MoTaThayDoi(tx1Cu, tx2Cu, thiCu, vangCu, tongKetCu, ct), "Nhập điểm trên web");
             db.SaveChanges();
             ThongBao("Cập nhật điểm sinh viên " + ct.MaSV + " thành công.");
             return RedirectToAction("DanhSachSinhVien", new { id = lhp.MaLHP });
@@ -444,7 +418,7 @@ namespace DATN_StudentMangement.Controllers
 
         /// <summary>Mã lớp dự kiến cho form tạo lớp (mã thật được sinh lại ở server khi lưu).</summary>
         [HttpGet]
-        [YeuCauQuyen(HangSo.Quyen.Admin)]
+        [YeuCauQuyen(HangSo.Quyen.PhongDaoTao)]
         public JsonResult GetNextMaLHP(string namHoc, string hocKi)
         {
             return Json(new { code = SinhMaHelper.MaLHPKeTiep(db, namHoc, hocKi) ?? "" }, JsonRequestBehavior.AllowGet);
@@ -455,8 +429,8 @@ namespace DATN_StudentMangement.Controllers
         {
             var lhp = string.IsNullOrEmpty(id) ? null : db.LopHPs.Find(id);
             if (lhp == null) return HttpNotFound();
-            // Giảng viên chỉ được xuất bảng điểm lớp mình phụ trách.
-            if (!CoQuyenVoiLop(lhp)) return new HttpStatusCodeResult(403, "Bạn không có quyền xuất bảng điểm lớp này.");
+            // Giảng viên chỉ được xuất bảng điểm lớp mình phụ trách (Trưởng khoa: các lớp thuộc khoa).
+            if (!CoTheXemLop(lhp)) return new HttpStatusCodeResult(403, "Bạn không có quyền xuất bảng điểm lớp này.");
 
             var dsSinhVien = db.ChiTietLopHPs.Include(c => c.Sinhvien).Where(c => c.MaLHP == id).OrderBy(c => c.MaSV).ToList();
 
@@ -482,7 +456,8 @@ namespace DATN_StudentMangement.Controllers
         /// Import điểm. Cột: 1 Mã SV, 2 Họ tên (bỏ qua), 3 Số buổi vắng, 4 TX1, 5 TX2, 6 Thi.
         /// - Ô trống: giữ nguyên giá trị cũ (không ghi đè bằng 0).
         /// - Điểm phải trong [0, 10], số buổi vắng ≥ 0.
-        /// - Giảng viên chỉ cập nhật điểm SV đã có trong lớp; Admin được thêm SV vào lớp (kiểm tra trùng lịch, sĩ số).
+        /// - Chỉ giảng viên phụ trách lớp, khi bảng điểm đang "Đang nhập"; chỉ cập nhật điểm SV đã có trong lớp
+        ///   (danh sách lớp do Phòng Đào tạo quản lý). Mỗi dòng thay đổi được ghi vào lịch sử sửa điểm.
         /// - Có dòng lỗi thì không lưu dòng nào; lưu trong 1 transaction.
         /// </summary>
         [HttpPost]
@@ -491,10 +466,11 @@ namespace DATN_StudentMangement.Controllers
         {
             var lhp = string.IsNullOrEmpty(maLHP) ? null : db.LopHPs.Find(maLHP);
             if (lhp == null) return HttpNotFound();
-            if (!CoQuyenVoiLop(lhp)) return new HttpStatusCodeResult(403, "Bạn không có quyền nhập điểm lớp này.");
-            if (lhp.TrangThai == HangSo.TrangThaiLop.DaKhoa)
+            if (!LaGiangVien || lhp.MaGV != MaGVHienTai)
+                return new HttpStatusCodeResult(403, "Chỉ giảng viên phụ trách lớp mới được nhập điểm.");
+            if (!BangDiemHelper.ChoPhepSuaDiem(lhp))
             {
-                BaoLoi("Lớp đã khóa, không thể nhập điểm.");
+                BaoLoi("Bảng điểm đang ở trạng thái \"" + TrangThaiBangDiem.ChuanHoa(lhp.TrangThaiBangDiem) + "\", không thể nhập điểm.");
                 return RedirectToAction("DanhSachSinhVien", new { id = maLHP });
             }
 
@@ -519,7 +495,6 @@ namespace DATN_StudentMangement.Controllers
                     .ToDictionary(c => c.MaSV, StringComparer.OrdinalIgnoreCase);
                 var maTrongFile = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var dsLoi = new List<string>();
-                var dsThem = new List<ChiTietLopHP>();
                 int soCapNhat = 0;
 
                 for (int row = 2; row <= ws.Dimension.End.Row; row++)
@@ -555,52 +530,24 @@ namespace DATN_StudentMangement.Controllers
                     }
 
                     ChiTietLopHP ct;
-                    if (ctTrongLop.TryGetValue(maSV, out ct))
+                    if (!ctTrongLop.TryGetValue(maSV, out ct))
                     {
-                        // Chỉ ghi các ô có giá trị; ô trống giữ điểm cũ.
-                        if (vang.HasValue) ct.SoBuoiVang = vang;
-                        if (tx1.HasValue) ct.DiemTX1 = tx1;
-                        if (tx2.HasValue) ct.DiemTX2 = tx2;
-                        if (thi.HasValue) ct.DiemThi = thi;
-                        DiemHelper.CapNhatTongKet(ct, lhp.Monhoc);
-                        soCapNhat++;
+                        dsLoi.Add("Dòng " + row + ": sinh viên " + maSV + " không thuộc lớp này (danh sách lớp do Phòng Đào tạo quản lý).");
                         continue;
                     }
 
-                    if (!LaAdmin)
-                    {
-                        dsLoi.Add("Dòng " + row + ": sinh viên " + maSV + " không thuộc lớp này (giảng viên chỉ được cập nhật điểm, không được thêm sinh viên).");
-                        continue;
-                    }
+                    double? tx1Cu = ct.DiemTX1, tx2Cu = ct.DiemTX2, thiCu = ct.DiemThi, tongKetCu = ct.DiemTongKet;
+                    int? vangCu = ct.SoBuoiVang;
 
-                    var sv = db.Sinhviens.Find(maSV);
-                    if (sv == null)
-                    {
-                        dsLoi.Add("Dòng " + row + ": không tồn tại sinh viên có mã " + maSV + ".");
-                        continue;
-                    }
-                    if (TrungLich(sv.MaSV, lhp))
-                    {
-                        dsLoi.Add("Dòng " + row + ": sinh viên " + sv.MaSV + " trùng lịch với lớp khác cùng thứ, buổi, học kỳ, năm học.");
-                        continue;
-                    }
-
-                    dsThem.Add(new ChiTietLopHP
-                    {
-                        MaLHP = lhp.MaLHP,
-                        MaSV = sv.MaSV,
-                        SoBuoiVang = vang ?? 0,
-                        DiemTX1 = tx1,
-                        DiemTX2 = tx2,
-                        DiemThi = thi,
-                        DiemTongKet = DiemHelper.TinhDiemTongKet(tx1, tx2, thi, lhp.Monhoc)
-                    });
-                }
-
-                if (dsThem.Count > 0 && lhp.SiSoToiDa.HasValue && ctTrongLop.Count + dsThem.Count > lhp.SiSoToiDa.Value)
-                {
-                    dsLoi.Add("Vượt sĩ số tối đa " + lhp.SiSoToiDa.Value + ": lớp đang có " + ctTrongLop.Count
-                              + " sinh viên, tệp muốn thêm " + dsThem.Count + " sinh viên mới.");
+                    // Chỉ ghi các ô có giá trị; ô trống giữ điểm cũ.
+                    if (vang.HasValue) ct.SoBuoiVang = vang;
+                    if (tx1.HasValue) ct.DiemTX1 = tx1;
+                    if (tx2.HasValue) ct.DiemTX2 = tx2;
+                    if (thi.HasValue) ct.DiemThi = thi;
+                    DiemHelper.CapNhatTongKet(ct, lhp.Monhoc);
+                    NhatKyHelper.GhiSuaDiem(db, lhp.MaLHP, ct.MaSV, TenDangNhapHienTai,
+                        BangDiemHelper.MoTaThayDoi(tx1Cu, tx2Cu, thiCu, vangCu, tongKetCu, ct), "Nhập điểm từ Excel");
+                    soCapNhat++;
                 }
 
                 if (dsLoi.Count > 0)
@@ -609,7 +556,7 @@ namespace DATN_StudentMangement.Controllers
                     BaoLoi("Chưa lưu dữ liệu nào vì tệp có " + dsLoi.Count + " lỗi. Hãy sửa các dòng dưới đây rồi nhập lại.");
                     return RedirectToAction("DanhSachSinhVien", new { id = maLHP });
                 }
-                if (soCapNhat + dsThem.Count == 0)
+                if (soCapNhat == 0)
                 {
                     BaoLoi("Tệp Excel không có dòng dữ liệu nào.");
                     return RedirectToAction("DanhSachSinhVien", new { id = maLHP });
@@ -619,7 +566,6 @@ namespace DATN_StudentMangement.Controllers
                 {
                     try
                     {
-                        db.ChiTietLopHPs.AddRange(dsThem);
                         db.SaveChanges();
                         tran.Commit();
                     }
@@ -632,8 +578,7 @@ namespace DATN_StudentMangement.Controllers
                     }
                 }
 
-                ThongBao("Đã cập nhật điểm cho " + soCapNhat + " sinh viên"
-                         + (dsThem.Count > 0 ? ", thêm " + dsThem.Count + " sinh viên mới vào lớp" : "") + " từ tệp Excel.");
+                ThongBao("Đã cập nhật điểm cho " + soCapNhat + " sinh viên từ tệp Excel.");
             }
             return RedirectToAction("DanhSachSinhVien", new { id = maLHP });
         }

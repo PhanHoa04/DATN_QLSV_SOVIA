@@ -2,7 +2,8 @@
 @{
     ViewBag.Title = "Quản lý Lớp học phần";
     Layout = "~/Views/Shared/_Layout.cshtml";
-    bool isAdmin = (Session[HangSo.SessionKey.Quyen] as string) == HangSo.Quyen.Admin;
+    // Phòng Đào tạo quản lý lớp học phần; giảng viên chỉ thấy lớp mình dạy.
+    bool laPDT = (Session[HangSo.SessionKey.Quyen] as string) == HangSo.Quyen.PhongDaoTao;
     var siSoHienTai = ViewBag.SiSoHienTai as Dictionary<string, int> ?? new Dictionary<string, int>();
     int soLopQuaHan = ViewBag.SoLopQuaHan ?? 0;
 }
@@ -10,26 +11,22 @@
 <div class="card-custom">
     @Html.Partial("_ThongBao")
 
-    @if (isAdmin && soLopQuaHan > 0)
+    @if (laPDT && soLopQuaHan > 0)
     {
-        <div class="alert alert-warning d-flex justify-content-between align-items-center">
+        <div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div>
                 <i class="fa-solid fa-clock me-2"></i>
-                Có <strong>@soLopQuaHan</strong> lớp đã quá hạn nộp điểm (kết thúc học kỳ + @HangSo.SoNgayHanNhapDiem ngày) nhưng chưa khóa.
+                Có <strong>@soLopQuaHan</strong> lớp đã quá hạn nộp điểm (kết thúc học kỳ + @HangSo.SoNgayHanNhapDiem ngày) nhưng giảng viên chưa gửi duyệt bảng điểm.
             </div>
-            @using (Html.BeginForm("KhoaLopQuaHan", "LopHP", FormMethod.Post, new { @class = "m-0" }))
-            {
-                @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Khóa tất cả các lớp đã quá hạn nộp điểm?');">
-                    <i class="fa-solid fa-lock"></i> Khóa các lớp quá hạn
-                </button>
-            }
+            <a href="@Url.Action("Index", "BangDiem", new { trangThai = TrangThaiBangDiem.DangNhap })" class="btn btn-sm btn-outline-dark">
+                <i class="fa-solid fa-list-check"></i> Xem các bảng điểm đang nhập
+            </a>
         </div>
     }
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h4 class="m-0 text-uppercase">Danh sách lớp học phần</h4>
-        @if (isAdmin)
+        @if (laPDT)
         {
             <button class="btn btn-primary" onclick="moFormThem()">
                 <i class="fa-solid fa-folder-plus"></i> Tạo lớp học phần
@@ -80,57 +77,56 @@
                 <th>Thứ</th>
                 <th>Buổi</th>
                 <th>Sĩ số</th>
-                <th>Trạng thái</th>
+                <th>Bảng điểm</th>
                 <th>Thao tác</th>
             </tr>
         </thead>
         <tbody>
             @foreach (var item in Model)
             {
-                bool daKhoa = item.TrangThai == HangSo.TrangThaiLop.DaKhoa;
+                bool choPhepSua = BangDiemHelper.ChoPhepSuaLop(item);
+                string trangThaiBD = TrangThaiBangDiem.ChuanHoa(item.TrangThaiBangDiem);
                 int soSV = siSoHienTai.ContainsKey(item.MaLHP) ? siSoHienTai[item.MaLHP] : 0;
                 <tr>
                     <td class="text-center">@item.MaLHP</td>
                     <td>@(item.Monhoc != null ? item.Monhoc.TenMH : "")</td>
-                    <td>@(item.GiangVien != null ? item.GiangVien.HoTen : "")</td>
+                    <td>
+                        @if (item.GiangVien != null)
+                        {
+                            @item.GiangVien.HoTen
+                        }
+                        else
+                        {
+                            <span class="badge bg-light text-danger border">Chưa phân công</span>
+                        }
+                    </td>
                     <td class="text-center">@item.HocKi (@item.NamHoc)</td>
                     <td class="text-center">@item.Thu</td>
                     <td class="text-center">@item.Buoi</td>
                     <td class="text-center @(item.SiSoToiDa.HasValue && soSV >= item.SiSoToiDa.Value ? "text-danger fw-bold" : "")">@soSV/@(item.SiSoToiDa.HasValue ? item.SiSoToiDa.Value.ToString() : "–")</td>
                     <td class="text-center">
-                        <span class="badge @(item.TrangThai == HangSo.TrangThaiLop.MoDangKy ? "bg-success" : (daKhoa ? "bg-danger" : "bg-warning"))">
-                            @item.TrangThai
-                        </span>
+                        <a href="@Url.Action("ChiTiet", "BangDiem", new { id = item.MaLHP })" class="text-decoration-none" title="Xem bảng điểm">
+                            <span class="badge @TrangThaiBangDiem.Mau(trangThaiBD)">
+                                <i class="fa-solid @TrangThaiBangDiem.BieuTuong(trangThaiBD) me-1"></i>@trangThaiBD
+                            </span>
+                        </a>
                     </td>
                     <td class="text-center text-nowrap">
                         <a href="@Url.Action("DanhSachSinhVien", new { id = item.MaLHP })" class="btn btn-sm btn-info" title="Danh sách sinh viên">
                             <i class="fa-solid fa-users"></i>
                         </a>
 
-                        @if (isAdmin && !daKhoa)
+                        @if (laPDT && choPhepSua)
                         {
                             <button type="button" class="btn btn-sm btn-warning ms-1 btn-sua" title="Sửa"
                                     data-ma="@item.MaLHP" data-mamh="@item.MaMH" data-magv="@item.MaGV"
                                     data-namhoc="@item.NamHoc" data-hocki="@item.HocKi" data-thu="@item.Thu"
-                                    data-buoi="@item.Buoi" data-siso="@item.SiSoToiDa">
+                                    data-buoi="@item.Buoi" data-siso="@item.SiSoToiDa" data-sobuoi="@item.SoBuoiHoc">
                                 <i class="fa-solid fa-pen"></i>
-                            </button>
-                            <button type="button" class="btn btn-sm btn-secondary ms-1 btn-xoa" title="Khóa lớp"
-                                    data-form="#formKhoa" data-id="@item.MaLHP"
-                                    data-confirm="Khóa lớp @item.MaLHP? Sau khi khóa, giảng viên không thể sửa điểm.">
-                                <i class="fa-solid fa-lock"></i>
                             </button>
                             <button type="button" class="btn btn-sm btn-danger ms-1 btn-xoa" title="Xóa"
                                     data-id="@item.MaLHP" data-confirm="Xác nhận xóa lớp @item.MaLHP? (Chỉ xóa được lớp chưa có sinh viên)">
                                 <i class="fa-solid fa-trash"></i>
-                            </button>
-                        }
-                        @if (isAdmin && daKhoa)
-                        {
-                            <button type="button" class="btn btn-sm btn-outline-success ms-1 btn-xoa" title="Mở khóa lớp"
-                                    data-form="#formMoKhoa" data-id="@item.MaLHP"
-                                    data-confirm="Mở khóa lớp @item.MaLHP để sửa thông tin / nhập lại điểm?">
-                                <i class="fa-solid fa-lock-open"></i>
                             </button>
                         }
                     </td>
@@ -140,7 +136,7 @@
     </table>
 </div>
 
-@if (isAdmin)
+@if (laPDT)
 {
     <div class="modal fade" id="modalLHP" tabindex="-1">
         <div class="modal-dialog modal-lg">
@@ -170,6 +166,7 @@
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Giảng viên phụ trách</label>
                             <select name="MaGV" id="MaGV" class="form-select">
+                                <option value="">-- Chưa phân công (Trưởng khoa phân công sau) --</option>
                                 @foreach (var g in ViewBag.DSGiangVien)
                                 {
                                     <option value="@g.MaGV">@g.HoTen (@g.MaGV)</option>
@@ -194,7 +191,7 @@
                                 }
                             </select>
                         </div>
-                        <div class="col-md-4 mb-3">
+                        <div class="col-md-3 mb-3">
                             <label class="form-label">Thứ</label>
                             <select name="Thu" id="Thu" class="form-select">
                                 @foreach (var t in ViewBag.DSThu)
@@ -203,7 +200,7 @@
                                 }
                             </select>
                         </div>
-                        <div class="col-md-4 mb-3">
+                        <div class="col-md-3 mb-3">
                             <label class="form-label">Buổi học</label>
                             <select name="Buoi" id="Buoi" class="form-select">
                                 @foreach (var b in ViewBag.DSBuoi)
@@ -212,9 +209,14 @@
                                 }
                             </select>
                         </div>
-                        <div class="col-md-4 mb-3">
+                        <div class="col-md-3 mb-3">
                             <label class="form-label">Sĩ số tối đa</label>
                             <input type="number" name="SiSoToiDa" id="SiSoToiDa" class="form-control" value="@HangSo.SiSoMacDinh" min="1" max="500" required>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Số buổi học</label>
+                            <input type="number" name="SoBuoiHoc" id="SoBuoiHoc" class="form-control" min="1" max="200" placeholder="Theo số tín chỉ">
+                            <div class="form-text">Căn cứ xét cấm thi (vắng quá @QuyCheHelper.TyLeVangToiDa%).</div>
                         </div>
                     </div>
                     <div class="modal-footer">
@@ -226,16 +228,6 @@
     </div>
 
     using (Html.BeginForm("Xoa", "LopHP", FormMethod.Post, new { id = "formXoa" }))
-    {
-        @Html.AntiForgeryToken()
-        <input type="hidden" name="id" />
-    }
-    using (Html.BeginForm("KhoaLop", "LopHP", FormMethod.Post, new { id = "formKhoa" }))
-    {
-        @Html.AntiForgeryToken()
-        <input type="hidden" name="id" />
-    }
-    using (Html.BeginForm("MoKhoaLop", "LopHP", FormMethod.Post, new { id = "formMoKhoa" }))
     {
         @Html.AntiForgeryToken()
         <input type="hidden" name="id" />
@@ -252,7 +244,7 @@
             window.location.href = '@Url.Action("Index")?namHoc=' + encodeURIComponent($('#fNamHoc').val() || '') + '&hocKi=' + encodeURIComponent($('#fHocKi').val() || '') + '&thu=' + encodeURIComponent($('#fThu').val() || '');
         }
 
-        @if (isAdmin)
+        @if (laPDT)
         {
             <text>
             var modal = new bootstrap.Modal(document.getElementById('modalLHP'));
@@ -289,6 +281,8 @@
                 $('#Thu').prop('selectedIndex', 0);
                 $('#Buoi').prop('selectedIndex', 0);
                 $('#SiSoToiDa').val('@HangSo.SiSoMacDinh');
+                $('#SoBuoiHoc').val('');
+                $('#MaGV').val('');
                 updateMaLHP();
                 modal.show();
             }
@@ -307,6 +301,7 @@
                 chonGiaTri('#Thu', layData(el, 'thu'));
                 chonGiaTri('#Buoi', layData(el, 'buoi'));
                 $('#SiSoToiDa').val(layData(el, 'siso') || '@HangSo.SiSoMacDinh');
+                $('#SoBuoiHoc').val(layData(el, 'sobuoi') || '');
                 modal.show();
             });
             </text>

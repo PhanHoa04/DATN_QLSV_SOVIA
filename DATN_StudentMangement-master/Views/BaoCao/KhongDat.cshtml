@@ -1,0 +1,126 @@
+@model List<DATN_StudentMangement.Models.DongKhongDat>
+@{
+    var boLoc = ViewBag.BoLoc as BoLocBaoCao ?? new BoLocBaoCao();
+    bool laCamThi = boLoc.Loai == "camthi";
+    ViewBag.Title = laCamThi ? "Danh sách cấm thi" : "Sinh viên không đạt";
+    ViewData["BoLocAction"] = "KhongDat";
+    ViewData["BoLocHienLoai"] = true;
+    int soSV = Model.Select(x => x.MaSV).Distinct().Count();
+    int soKhongDat = Model.Count(x => x.KetQua == KetQuaHocPhan.KhongDat);
+    int soCamThi = Model.Count(x => x.KetQua == KetQuaHocPhan.CamThi);
+    var topMon = Model.GroupBy(x => x.TenMH).Select(g => new { Ten = g.Key, SoLuot = g.Count() })
+                      .OrderByDescending(x => x.SoLuot).Take(5).ToList();
+    string query = Request.Url != null ? Request.Url.Query : "";
+    var hkHienTai = HocKyHelper.HocKyHienTai(DateTime.Today);
+}
+
+<div class="card-custom">
+    @Html.Partial("_ThongBao")
+
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h4 class="m-0 text-uppercase text-primary">
+            <i class="fa-solid fa-user-xmark me-2"></i>@(laCamThi ? "Danh sách sinh viên bị cấm thi" : "Sinh viên không đạt học phần")
+        </h4>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="@Url.Action("KhongDat", new { Loai = "camthi", PhamVi = "tatca", NamHoc = hkHienTai.NamHoc, HocKi = hkHienTai.HocKi })"
+               class="btn btn-outline-dark" title="Sinh viên vắng quá quy định trong học kỳ hiện tại (kể cả bảng điểm chưa công bố)">
+                <i class="fa-solid fa-ban"></i> Cấm thi kỳ này
+            </a>
+            <a href="@(Url.Action("XuatKhongDat") + query)" class="btn btn-success">
+                <i class="fa-solid fa-file-excel"></i> Xuất Excel
+            </a>
+        </div>
+    </div>
+
+    @Html.Partial("_BoLoc", boLoc)
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-3 h-100"><div class="card-body p-3 text-center">
+                <div class="text-muted small fw-bold mb-1">Số lượt</div><h4 class="mb-0 text-primary">@Model.Count</h4>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-3 h-100"><div class="card-body p-3 text-center">
+                <div class="text-muted small fw-bold mb-1">Số sinh viên</div><h4 class="mb-0 text-info">@soSV</h4>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-3 h-100"><div class="card-body p-3 text-center">
+                <div class="text-muted small fw-bold mb-1">Không đạt (điểm)</div><h4 class="mb-0 text-danger">@soKhongDat</h4>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-3 h-100"><div class="card-body p-3 text-center">
+                <div class="text-muted small fw-bold mb-1">Cấm thi</div><h4 class="mb-0 text-dark">@soCamThi</h4>
+            </div></div>
+        </div>
+    </div>
+
+    @if (topMon.Count > 1)
+    {
+        <div class="mb-3 small">
+            <span class="fw-bold text-muted me-2">Nhiều nhất:</span>
+            @foreach (var m in topMon)
+            {
+                <span class="badge bg-light text-dark border me-1">@m.Ten: @m.SoLuot</span>
+            }
+        </div>
+    }
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle small" id="bangKhongDat" style="width:100%">
+            <thead class="table-light text-center">
+                <tr>
+                    <th>Mã SV</th>
+                    <th>Họ và tên</th>
+                    <th>Lớp</th>
+                    <th>Lớp học phần</th>
+                    <th>Môn học</th>
+                    <th>Giảng viên</th>
+                    <th>Học kỳ</th>
+                    <th>TX1</th>
+                    <th>TX2</th>
+                    <th>Thi</th>
+                    <th>Tổng kết</th>
+                    <th>Vắng</th>
+                    <th>Kết quả</th>
+                    <th>Bảng điểm</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var x in Model)
+                {
+                    <tr>
+                        <td class="fw-bold text-center">@x.MaSV</td>
+                        <td>@x.HoTen</td>
+                        <td class="text-center">@x.MaLop</td>
+                        <td><a href="@Url.Action("ChiTiet", "BangDiem", new { id = x.MaLHP })">@x.MaLHP</a></td>
+                        <td>@x.TenMH</td>
+                        <td>@x.TenGV</td>
+                        <td class="text-center" data-order="@KetQuaHocTapHelper.ThuTuHocKy(x.NamHoc, x.HocKi)">@x.HocKi @x.NamHoc</td>
+                        <td class="text-center">@DiemHelper.HienThi(x.DiemTX1)</td>
+                        <td class="text-center">@DiemHelper.HienThi(x.DiemTX2)</td>
+                        <td class="text-center">@DiemHelper.HienThi(x.DiemThi)</td>
+                        <td class="text-center fw-bold">@DiemHelper.HienThi(x.DiemTongKet)</td>
+                        <td class="text-center @(x.KetQua == KetQuaHocPhan.CamThi ? "text-danger fw-bold" : "")">@(x.SoBuoiVang ?? 0)/@x.SoBuoiHoc</td>
+                        <td class="text-center"><span class="badge @QuyCheHelper.MauKetQua(x.KetQua)">@QuyCheHelper.TenKetQua(x.KetQua)</span></td>
+                        <td class="text-center"><span class="badge @TrangThaiBangDiem.Mau(x.TrangThaiBangDiem)">@x.TrangThaiBangDiem</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="text-muted small mt-2 mb-0">
+        Không đạt: điểm tổng kết dưới @DiemHelper.HienThi(HangSo.DiemDat)@(QuyCheHelper.DiemThiToiThieu > 0 ? " hoặc điểm thi dưới " + DiemHelper.HienThi(QuyCheHelper.DiemThiToiThieu) : "").
+        Cấm thi: vắng quá @QuyCheHelper.TyLeVangToiDa% số buổi học của lớp.
+    </p>
+</div>
+
+@section scripts {
+    <script>
+        $(function () {
+            $('#bangKhongDat').DataTable({ pageLength: 50, order: [[6, 'desc'], [3, 'asc'], [0, 'asc']] });
+        });
+    </script>
+}

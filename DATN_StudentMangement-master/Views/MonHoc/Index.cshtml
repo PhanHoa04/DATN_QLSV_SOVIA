@@ -2,6 +2,8 @@
 @{
     ViewBag.Title = "Quản lí môn học";
     Layout = "~/Views/Shared/_Layout.cshtml";
+    var dsKhoa = ViewBag.DSKhoa as List<Khoa> ?? new List<Khoa>();
+    var tenKhoa = dsKhoa.ToDictionary(k => k.MaKhoa, k => k.TenKhoa);
 }
 
 <div class="card-custom">
@@ -29,7 +31,7 @@
     <div class="table-responsive">
         <table class="table table-bordered table-hover align-middle" id="bangMonHoc" style="width:100%">
             <thead class="table-light text-center">
-                <tr><th>Mã MH</th><th>Tên môn học</th><th>Số TC</th><th>Tỷ lệ TX1 (%)</th><th>Tỷ lệ TX2 (%)</th><th>Tỷ lệ Thi (%)</th><th>Thao tác</th></tr>
+                <tr><th>Mã MH</th><th>Tên môn học</th><th>Khoa quản lý</th><th>Số TC</th><th>Tỷ lệ TX1 (%)</th><th>Tỷ lệ TX2 (%)</th><th>Tỷ lệ Thi (%)</th><th>Thao tác</th></tr>
             </thead>
             <tbody>
                 @if (Model != null)
@@ -39,6 +41,7 @@
                         <tr>
                             <td class="text-center">@item.MaMH</td>
                             <td>@item.TenMH</td>
+                            <td>@(item.MaKhoa != null && tenKhoa.ContainsKey(item.MaKhoa) ? tenKhoa[item.MaKhoa] : "—")</td>
                             <td class="text-center">@item.SoTinChi</td>
                             <td class="text-center text-primary">@item.TyLeTX1</td>
                             <td class="text-center text-primary">@item.TyLeTX2</td>
@@ -46,7 +49,7 @@
                             <td class="text-center">
                                 <button type="button" class="btn btn-sm btn-warning btn-sua"
                                         data-ma="@item.MaMH" data-ten="@item.TenMH" data-sotc="@item.SoTinChi"
-                                        data-tx1="@item.TyLeTX1" data-tx2="@item.TyLeTX2" data-thi="@item.TyLeThi"><i class="fa-solid fa-pen-to-square"></i></button>
+                                        data-tx1="@item.TyLeTX1" data-tx2="@item.TyLeTX2" data-thi="@item.TyLeThi" data-makhoa="@item.MaKhoa"><i class="fa-solid fa-pen-to-square"></i></button>
                                 <button type="button" class="btn btn-sm btn-danger ms-1 btn-xoa" data-id="@item.MaMH"
                                         data-confirm="Xác nhận xóa môn học @item.MaMH?"><i class="fa-solid fa-trash"></i></button>
                             </td>
@@ -76,7 +79,18 @@
                     <div class="col-md-4 mb-3"><label class="form-label">Tỷ lệ TX1 (%)</label><input type="number" class="form-control ty-le" id="TyLeTX1" name="TyLeTX1" value="@HangSo.TyLeTX1MacDinh" min="0" max="100" required></div>
                     <div class="col-md-4 mb-3"><label class="form-label">Tỷ lệ TX2 (%)</label><input type="number" class="form-control ty-le" id="TyLeTX2" name="TyLeTX2" value="@HangSo.TyLeTX2MacDinh" min="0" max="100" required></div>
                     <div class="col-md-4 mb-3"><label class="form-label">Tỷ lệ Thi (%)</label><input type="number" class="form-control ty-le" id="TyLeThi" name="TyLeThi" value="@HangSo.TyLeThiMacDinh" min="0" max="100" required></div>
-                    <div class="col-md-12"><div class="form-text" id="tongTyLe"></div></div>
+                    <div class="col-md-12 mb-3"><div class="form-text" id="tongTyLe"></div></div>
+                    <div class="col-md-12 mb-3">
+                        <label class="form-label">Khoa quản lý môn</label>
+                        <select class="form-select" id="MaKhoa" name="MaKhoa">
+                            <option value="">-- Chưa phân khoa --</option>
+                            @foreach (var k in dsKhoa)
+                            {
+                                <option value="@k.MaKhoa">@k.TenKhoa</option>
+                            }
+                        </select>
+                        <div class="form-text">Trưởng khoa của khoa này duyệt bảng điểm và phân công giảng viên cho các lớp của môn.</div>
+                    </div>
                 </div>
                 <div class="modal-footer bg-light"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-primary">Lưu</button></div>
             }
@@ -127,6 +141,7 @@
             $('#TyLeTX1').val('@HangSo.TyLeTX1MacDinh');
             $('#TyLeTX2').val('@HangSo.TyLeTX2MacDinh');
             $('#TyLeThi').val('@HangSo.TyLeThiMacDinh');
+            $('#MaKhoa').val('');
             capNhatTongTyLe();
             monHocModal.show();
         }
@@ -142,6 +157,7 @@
             $('#TyLeTX1').val(layData(el, 'tx1') || '@HangSo.TyLeTX1MacDinh');
             $('#TyLeTX2').val(layData(el, 'tx2') || '@HangSo.TyLeTX2MacDinh');
             $('#TyLeThi').val(layData(el, 'thi') || '@HangSo.TyLeThiMacDinh');
+            $('#MaKhoa').val(layData(el, 'makhoa') || '');
             capNhatTongTyLe();
             monHocModal.show();
         });

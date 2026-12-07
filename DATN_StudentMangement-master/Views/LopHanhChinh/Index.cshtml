@@ -1,0 +1,245 @@
+@model List<DATN_StudentMangement.Models.LopHanhChinhDong>
+@{
+    ViewBag.Title = "Lớp hành chính";
+    var dsKhoa = ViewBag.DSKhoa as List<Khoa> ?? new List<Khoa>();
+    var dsKhoaHoc = ViewBag.DSKhoaHoc as List<string> ?? new List<string>();
+    var dsNganh = ViewBag.DSNganh as List<string> ?? new List<string>();
+    var dsGV = ViewBag.DSGiangVien as List<GiangVien> ?? new List<GiangVien>();
+    string maKhoaLoc = ViewBag.MaKhoa as string ?? "";
+    string khoaHocLoc = ViewBag.KhoaHoc as string ?? "";
+    bool chiXem = ViewBag.ChiXem ?? false;
+    int soSVChuaCoLop = ViewBag.SoSinhVienChuaCoLop ?? 0;
+    var tenKhoa = dsKhoa.ToDictionary(k => k.MaKhoa, k => k.TenKhoa);
+}
+
+<div class="card-custom">
+    @Html.Partial("_ThongBao")
+
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <h4 class="m-0 text-uppercase text-primary"><i class="fa-solid fa-people-roof me-2"></i>Lớp hành chính &amp; cố vấn học tập</h4>
+        @if (!chiXem)
+        {
+            <div class="d-flex gap-2">
+                @if (soSVChuaCoLop > 0)
+                {
+                    using (Html.BeginForm("XepLopTuDong", "LopHanhChinh", FormMethod.Post, new { @class = "d-inline" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline-primary"
+                                onclick="return confirm('Xếp @soSVChuaCoLop sinh viên chưa có lớp vào lớp hành chính cùng khóa và ngành?');">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Xếp lớp tự động (@soSVChuaCoLop SV)
+                        </button>
+                    }
+                }
+                <button type="button" class="btn btn-primary" onclick="moFormThem()">
+                    <i class="fa-solid fa-plus"></i> Thêm lớp
+                </button>
+            </div>
+        }
+    </div>
+
+    <form method="get" action="@Url.Action("Index")" class="row g-2 mb-4 bg-light p-3 rounded mx-0">
+        <div class="col-md-5">
+            <label class="form-label small fw-bold">Khoa</label>
+            <select name="maKhoa" class="form-select" onchange="this.form.submit()">
+                <option value="">-- Tất cả khoa --</option>
+                @foreach (var k in dsKhoa)
+                {
+                    <option value="@k.MaKhoa" @(k.MaKhoa == maKhoaLoc ? "selected" : "")>@k.TenKhoa</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-bold">Khóa</label>
+            <select name="khoaHoc" class="form-select" onchange="this.form.submit()">
+                <option value="">-- Tất cả khóa --</option>
+                @foreach (var kh in dsKhoaHoc)
+                {
+                    <option value="@kh" @(kh == khoaHocLoc ? "selected" : "")>@kh</option>
+                }
+            </select>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle" id="bangLop" style="width:100%">
+            <thead class="table-light text-center">
+                <tr>
+                    <th>Mã lớp</th>
+                    <th>Tên lớp</th>
+                    <th>Khoa</th>
+                    <th>Khóa</th>
+                    <th>Ngành</th>
+                    <th>Cố vấn học tập</th>
+                    <th>Sĩ số</th>
+                    <th style="width:170px">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var l in Model)
+                {
+                    <tr>
+                        <td class="fw-bold text-center"><a href="@Url.Action("ChiTiet", new { id = l.MaLop })">@l.MaLop</a></td>
+                        <td>@l.TenLop</td>
+                        <td>@l.TenKhoa</td>
+                        <td class="text-center">@l.KhoaHoc</td>
+                        <td>@l.NganhHoc</td>
+                        <td>
+                            @if (string.IsNullOrEmpty(l.MaGVCoVan))
+                            {
+                                <span class="text-danger small"><i class="fa-solid fa-triangle-exclamation"></i> Chưa phân công</span>
+                            }
+                            else
+                            {
+                                <span>@l.TenCoVan</span> <span class="text-muted small">(@l.MaGVCoVan)</span>
+                            }
+                        </td>
+                        <td class="text-center">@l.SiSo</td>
+                        <td class="text-center">
+                            <a href="@Url.Action("ChiTiet", new { id = l.MaLop })" class="btn btn-sm btn-outline-info" title="Kết quả học tập của lớp">
+                                <i class="fa-solid fa-eye"></i>
+                            </a>
+                            <a href="@Url.Action("XuatExcel", new { id = l.MaLop })" class="btn btn-sm btn-outline-success" title="Xuất Excel kết quả học tập">
+                                <i class="fa-solid fa-file-excel"></i>
+                            </a>
+                            @if (!chiXem)
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-primary" title="Sửa / đổi cố vấn"
+                                        data-ma="@l.MaLop" data-ten="@l.TenLop" data-khoa="@l.MaKhoa" data-khoahoc="@l.KhoaHoc"
+                                        data-nganh="@l.NganhHoc" data-covan="@l.MaGVCoVan" onclick="moFormSua(this)">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                if (l.SiSo == 0)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-danger btn-xoa" data-id="@l.MaLop"
+                                            data-confirm="Xóa lớp @l.MaLop?" title="Xóa">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                }
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (!chiXem)
+{
+    using (Html.BeginForm("Xoa", "LopHanhChinh", FormMethod.Post, new { id = "formXoa" }))
+    {
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" />
+    }
+
+    <div class="modal fade" id="modalLop" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                @using (Html.BeginForm("Luu", "LopHanhChinh", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="CheDo" id="CheDo" />
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title" id="tieuDeModal">Lớp hành chính</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">Mã lớp <span class="text-danger">*</span></label>
+                            <input type="text" name="MaLop" id="MaLop" class="form-control text-uppercase" required maxlength="20"
+                                   pattern="[A-Za-z0-9_\-]+" placeholder="VD: KTPM19" />
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label fw-bold">Tên lớp <span class="text-danger">*</span></label>
+                            <input type="text" name="TenLop" id="TenLop" class="form-control" required maxlength="100" placeholder="VD: Kỹ thuật phần mềm K19" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Khoa <span class="text-danger">*</span></label>
+                            <select name="MaKhoa" id="MaKhoa" class="form-select" required>
+                                <option value="">-- Chọn khoa --</option>
+                                @foreach (var k in dsKhoa)
+                                {
+                                    <option value="@k.MaKhoa">@k.TenKhoa</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bold">Khóa</label>
+                            <input type="text" name="KhoaHoc" id="KhoaHoc" class="form-control" maxlength="20" list="dlKhoaHoc" placeholder="K19" />
+                            <datalist id="dlKhoaHoc">
+                                @foreach (var kh in dsKhoaHoc)
+                                {
+                                    <option value="@kh"></option>
+                                }
+                            </datalist>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">Ngành</label>
+                            <input type="text" name="NganhHoc" id="NganhHoc" class="form-control" maxlength="100" list="dlNganh" />
+                            <datalist id="dlNganh">
+                                @foreach (var n in dsNganh)
+                                {
+                                    <option value="@n"></option>
+                                }
+                            </datalist>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold">Cố vấn học tập</label>
+                            <select name="MaGVCoVan" id="MaGVCoVan" class="form-select">
+                                <option value="">-- Chưa phân công --</option>
+                                @foreach (var nhom in dsGV.GroupBy(g => g.MaKhoa ?? ""))
+                                {
+                                    <optgroup label="@(nhom.Key == "" ? "Chưa thuộc khoa" : (tenKhoa.ContainsKey(nhom.Key) ? tenKhoa[nhom.Key] : nhom.Key))">
+                                        @foreach (var gv in nhom)
+                                        {
+                                            <option value="@gv.MaGV">@gv.MaGV – @gv.HoTen</option>
+                                        }
+                                    </optgroup>
+                                }
+                            </select>
+                            <div class="form-text">Khóa và ngành dùng để xếp lớp tự động cho sinh viên chưa có lớp (khớp với Khóa nhập học và Ngành của sinh viên).</div>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Lưu</button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@section scripts {
+    <script>
+        var modalLop;
+        $(function () {
+            $('#bangLop').DataTable({ pageLength: 25 });
+            var el = document.getElementById('modalLop');
+            if (el) modalLop = new bootstrap.Modal(el);
+        });
+
+        function moFormThem() {
+            $('#tieuDeModal').text('Thêm lớp hành chính');
+            $('#CheDo').val('@CheDoForm.Them');
+            $('#MaLop').val('').prop('readonly', false);
+            $('#TenLop, #KhoaHoc, #NganhHoc').val('');
+            $('#MaKhoa').val('@maKhoaLoc');
+            $('#MaGVCoVan').val('');
+            modalLop.show();
+        }
+
+        function moFormSua(btn) {
+            $('#tieuDeModal').text('Cập nhật lớp ' + layData(btn, 'ma'));
+            $('#CheDo').val('@CheDoForm.Sua');
+            $('#MaLop').val(layData(btn, 'ma')).prop('readonly', true);
+            $('#TenLop').val(layData(btn, 'ten'));
+            $('#MaKhoa').val(layData(btn, 'khoa'));
+            $('#KhoaHoc').val(layData(btn, 'khoahoc'));
+            $('#NganhHoc').val(layData(btn, 'nganh'));
+            $('#MaGVCoVan').val(layData(btn, 'covan'));
+            modalLop.show();
+        }
+    </script>
+}

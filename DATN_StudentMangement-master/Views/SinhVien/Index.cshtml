@@ -3,6 +3,7 @@
 @{
     ViewBag.Title = "Quản lí sinh viên";
     Layout = "~/Views/Shared/_Layout.cshtml";
+    var dsLopHC = ViewBag.DSLopHanhChinh as List<LopHanhChinh> ?? new List<LopHanhChinh>();
 }
 
 <div class="card-custom">
@@ -121,6 +122,7 @@
                     <th>Mã SV</th>
                     <th>Họ và tên</th>
                     <th>Khóa</th>
+                    <th>Lớp</th>
                     <th>Ngành học</th>
                     <th>Trạng thái</th>
                     <th>Thao tác</th>
@@ -141,6 +143,7 @@
                             <td class="text-center fw-bold">@item.MaSV</td>
                             <td>@item.HoTen</td>
                             <td class="text-center">@item.KhoaNhapHoc</td>
+                            <td class="text-center">@(item.MaLop ?? "—")</td>
                             <td>@item.NganhHoc</td>
                             <td class="text-center">
                                 <span class="badge @(item.TrangThaiHocTap == HangSo.TrangThaiSV.DangHoc ? "bg-success" : (item.TrangThaiHocTap == HangSo.TrangThaiSV.DaTotNghiep ? "bg-primary" : (item.TrangThaiHocTap == HangSo.TrangThaiSV.DinhChi ? "bg-danger" : "bg-warning")))">
@@ -153,7 +156,7 @@
                                         data-ma="@item.MaSV" data-hoten="@item.HoTen" data-gioitinh="@item.GioiTinh"
                                         data-ngaysinh="@(item.NgaySinh.HasValue ? item.NgaySinh.Value.ToString("yyyy-MM-dd") : "")"
                                         data-sodt="@item.SoDT" data-email="@item.Email" data-khoa="@item.KhoaNhapHoc"
-                                        data-nganh="@item.NganhHoc" data-trangthai="@item.TrangThaiHocTap"
+                                        data-nganh="@item.NganhHoc" data-trangthai="@item.TrangThaiHocTap" data-malop="@item.MaLop"
                                         data-anh="@(string.IsNullOrEmpty(item.AnhDaiDien) ? "" : Url.Content(item.AnhDaiDien))">
                                     <i class="fa-solid fa-pen"></i>
                                 </button>
@@ -217,11 +220,21 @@
                         <input type="email" class="form-control" id="Email" name="Email" maxlength="100">
                     </div>
 
-                    <div class="col-md-6 mb-3">
+                    <div class="col-md-4 mb-3">
                         <label class="form-label fw-bold">Ngành học</label>
                         <input type="text" class="form-control" id="NganhHoc" name="NganhHoc" maxlength="100">
                     </div>
-                    <div class="col-md-6 mb-3">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label fw-bold">Lớp hành chính</label>
+                        <select class="form-select" id="MaLop" name="MaLop">
+                            <option value="">-- Chưa xếp lớp --</option>
+                            @foreach (var l in dsLopHC)
+                            {
+                                <option value="@l.MaLop">@l.MaLop – @l.TenLop</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-4 mb-3">
                         <label class="form-label fw-bold">Trạng thái học tập</label>
                         <select class="form-select" id="TrangThaiHocTap" name="TrangThaiHocTap">
                             @foreach (var tt in HangSo.TrangThaiSV.TatCa)
@@ -231,6 +244,12 @@
                         </select>
                     </div>
 
+                    <div class="col-md-12 mb-3" id="ghiChuTaiKhoan">
+                        <div class="alert alert-light border small mb-0">
+                            <i class="fa-solid fa-key me-1 text-primary"></i>Sinh viên mới được cấp tài khoản đăng nhập: tên đăng nhập và mật khẩu ban đầu đều là mã sinh viên
+                            (bắt buộc đổi mật khẩu ở lần đăng nhập đầu).
+                        </div>
+                    </div>
                     <div class="col-md-12 mb-3">
                         <label class="form-label fw-bold">Ảnh đại diện</label>
                         <input type="file" class="form-control" id="fileAnh" name="fileAnh" accept=".jpg,.jpeg,.png,.webp" onchange="previewImage(this);">
@@ -309,6 +328,8 @@
             $('#khoaChuanHoa').text('');
             $('#GioiTinh').val('Nam');
             $('#TrangThaiHocTap').val(@Html.Raw(Json.Encode(HangSo.TrangThaiSV.DangHoc)));
+            $('#MaLop').val('');
+            $('#ghiChuTaiKhoan').show();
             $('#imgPreview').hide();
             svModal.show();
         }
@@ -329,6 +350,8 @@
             $('#KhoaNhapHoc').val(layData(el, 'khoa'));
             $('#NganhHoc').val(layData(el, 'nganh'));
             $('#TrangThaiHocTap').val(layData(el, 'trangthai') || @Html.Raw(Json.Encode(HangSo.TrangThaiSV.DangHoc)));
+            $('#MaLop').val(layData(el, 'malop') || '');
+            $('#ghiChuTaiKhoan').hide();
             $('#fileAnh').val('');
             var anh = layData(el, 'anh');
             if (anh) { $('#imgPreview').attr('src', anh).show(); } else { $('#imgPreview').hide(); }

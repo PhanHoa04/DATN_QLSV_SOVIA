@@ -2,6 +2,8 @@
 @{
     ViewBag.Title = "Quản lí giảng viên";
     Layout = "~/Views/Shared/_Layout.cshtml";
+    var dsKhoa = ViewBag.DSKhoa as List<Khoa> ?? new List<Khoa>();
+    var tenKhoa = dsKhoa.ToDictionary(k => k.MaKhoa, k => k.TenKhoa);
 }
 
 <div class="card-custom">
@@ -54,6 +56,7 @@
                     <th>Mã GV</th>
                     <th>Họ và tên</th>
                     <th>Email</th>
+                    <th>Chuyên ngành</th>
                     <th>Khoa</th>
                     <th>Thao tác</th>
                 </tr>
@@ -74,13 +77,14 @@
                             <td>@item.HoTen</td>
                             <td>@item.Email</td>
                             <td>@item.ChuyenNganh</td>
+                            <td>@(item.MaKhoa != null && tenKhoa.ContainsKey(item.MaKhoa) ? tenKhoa[item.MaKhoa] : "—")</td>
                             <td class="text-center">
                                 @* Dữ liệu đưa vào data-* thay vì onclick để chống XSS. *@
                                 <button type="button" class="btn btn-sm btn-warning btn-sua"
                                         data-ma="@item.MaGV" data-hoten="@item.HoTen" data-gioitinh="@item.GioiTinh"
                                         data-ngaysinh="@(item.NgaySinh.HasValue ? item.NgaySinh.Value.ToString("yyyy-MM-dd") : "")"
                                         data-sodt="@item.SoDT" data-email="@item.Email" data-hocham="@item.HocHam"
-                                        data-hocvi="@item.HocVi" data-chuyennganh="@item.ChuyenNganh"
+                                        data-hocvi="@item.HocVi" data-chuyennganh="@item.ChuyenNganh" data-makhoa="@item.MaKhoa"
                                         data-anh="@(string.IsNullOrEmpty(item.AnhDaiDien) ? "" : Url.Content(item.AnhDaiDien))"><i class="fa-solid fa-pen"></i></button>
                                 <button type="button" class="btn btn-sm btn-danger btn-xoa" data-id="@item.MaGV"
                                         data-confirm="Xác nhận xóa giảng viên @item.MaGV và tài khoản đăng nhập của giảng viên này?"><i class="fa-solid fa-trash"></i></button>
@@ -157,6 +161,16 @@
                             <option value="Tiến sĩ">Tiến sĩ</option>
                         </select>
                     </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Khoa</label>
+                        <select class="form-select" id="MaKhoa" name="MaKhoa">
+                            <option value="">-- Chưa thuộc khoa --</option>
+                            @foreach (var k in dsKhoa)
+                            {
+                                <option value="@k.MaKhoa">@k.TenKhoa</option>
+                            }
+                        </select>
+                    </div>
                     <div class="col-md-12 mb-3">
                         <label class="form-label fw-bold">Ảnh đại diện</label>
                         <input type="file" class="form-control" id="fileAnh" name="fileAnh" accept=".jpg,.jpeg,.png,.webp" onchange="previewImage(this);">
@@ -208,6 +222,7 @@
             $('#MatKhau').attr('required', 'required').attr('placeholder', 'Bắt buộc, tối thiểu 6 ký tự');
             $('#GioiTinh').val('Nam');
             $('#HocHam').val('');
+            $('#MaKhoa').val('');
             $('#imgPreview').hide();
             gvModal.show();
         }
@@ -226,6 +241,7 @@
             $('#HocHam').val(layData(el, 'hocham'));
             $('#HocVi').val(layData(el, 'hocvi'));
             $('#ChuyenNganh').val(layData(el, 'chuyennganh'));
+            $('#MaKhoa').val(layData(el, 'makhoa') || '');
             $('#fileAnh, #MatKhau').val('');
             $('#MatKhau').removeAttr('required').attr('placeholder', 'Để trống nếu không đổi mật khẩu');
             var anh = layData(el, 'anh');

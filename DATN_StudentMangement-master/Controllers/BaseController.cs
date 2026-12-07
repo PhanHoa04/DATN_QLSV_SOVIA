@@ -29,17 +29,79 @@ namespace DATN_StudentMangement.Controllers
             get { return QuyenHienTai == HangSo.Quyen.GiangVien; }
         }
 
+        protected bool LaPhongDaoTao
+        {
+            get { return QuyenHienTai == HangSo.Quyen.PhongDaoTao; }
+        }
+
+        protected bool LaSinhVien
+        {
+            get { return QuyenHienTai == HangSo.Quyen.SinhVien; }
+        }
+
+        protected bool LaLanhDao
+        {
+            get { return QuyenHienTai == HangSo.Quyen.LanhDao; }
+        }
+
         protected string MaGVHienTai
         {
             get { return Session[HangSo.SessionKey.MaGV] as string; }
         }
 
-        /// <summary>Admin, hoặc giảng viên đang phụ trách lớp này.</summary>
+        protected string MaSVHienTai
+        {
+            get { return Session[HangSo.SessionKey.MaSV] as string; }
+        }
+
+        protected string TenDangNhapHienTai
+        {
+            get { return Session[HangSo.SessionKey.TenDangNhap] as string; }
+        }
+
+        protected int? MaTKHienTai
+        {
+            get { return Session[HangSo.SessionKey.MaTK] as int?; }
+        }
+
+        private bool _daTimKhoaTruongKhoa;
+        private string _maKhoaTruongKhoa;
+
+        /// <summary>
+        /// Mã khoa mà giảng viên đang đăng nhập làm Trưởng khoa; null nếu không phải.
+        /// Đọc từ CSDL (một lần mỗi request) chứ không tin cờ trong Session, vì Phòng Đào tạo/Quản trị có thể đổi Trưởng khoa bất kỳ lúc nào.
+        /// </summary>
+        protected string MaKhoaTruongKhoa
+        {
+            get
+            {
+                if (!_daTimKhoaTruongKhoa)
+                {
+                    _maKhoaTruongKhoa = LaGiangVien ? PhanQuyenHelper.KhoaLamTruong(db, MaGVHienTai) : null;
+                    _daTimKhoaTruongKhoa = true;
+                }
+                return _maKhoaTruongKhoa;
+            }
+        }
+
+        /// <summary>Phòng Đào tạo, hoặc giảng viên đang phụ trách lớp này (quản lý danh sách sinh viên của lớp).</summary>
         protected bool CoQuyenVoiLop(LopHP lhp)
         {
             if (lhp == null) return false;
-            if (LaAdmin) return true;
+            if (LaPhongDaoTao) return true;
             return LaGiangVien && MaGVHienTai != null && lhp.MaGV == MaGVHienTai;
+        }
+
+        /// <summary>Được xem lớp và bảng điểm: Phòng Đào tạo, Lãnh đạo, giảng viên dạy lớp, Trưởng khoa quản lý môn.</summary>
+        protected bool CoTheXemLop(LopHP lhp)
+        {
+            return PhanQuyenHelper.CoTheXemLop(lhp, QuyenHienTai, MaGVHienTai, MaKhoaTruongKhoa);
+        }
+
+        /// <summary>Thêm một dòng nhật ký hệ thống (lưu cùng lần SaveChanges của thao tác chính).</summary>
+        protected void GhiNhatKy(string hanhDong, string doiTuong, string chiTiet)
+        {
+            NhatKyHelper.Ghi(db, TenDangNhapHienTai, hanhDong, doiTuong, chiTiet);
         }
 
         /// <summary>Gộp các lỗi kiểm tra hợp lệ thành một chuỗi để hiển thị qua TempData.</summary>

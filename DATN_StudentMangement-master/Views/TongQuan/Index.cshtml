@@ -1,10 +1,44 @@
 ﻿@{
     ViewBag.Title = "Tổng quan hệ thống";
     Layout = "~/Views/Shared/_Layout.cshtml";
+    bool laPhongDaoTao = Session[HangSo.SessionKey.Quyen] as string == HangSo.Quyen.PhongDaoTao;
+    var tienDo = ViewBag.TienDoBangDiem as Dictionary<string, int> ?? new Dictionary<string, int>();
+    Func<string, int> soLop = t => tienDo.ContainsKey(t) ? tienDo[t] : 0;
+    int tongLopBangDiem = tienDo.Values.Sum();
 }
 
 <div class="card-custom mb-4">
     <h4 class="text-uppercase text-primary mb-4">Thống kê tổng quan</h4>
+
+    @if (laPhongDaoTao)
+    {
+        var viecCanXuLy = new[]
+        {
+            new { Ten = "Bảng điểm chờ công bố", MoTa = "Trưởng khoa đã duyệt", So = soLop(TrangThaiBangDiem.DaDuyet), BieuTuong = "fa-bullhorn", Mau = "text-success", DuongDan = Url.Action("Index", "BangDiem", new { trangThai = TrangThaiBangDiem.DaDuyet }) },
+            new { Ten = "Phúc khảo chờ tiếp nhận", MoTa = "Đơn sinh viên mới gửi", So = (int)(ViewBag.SoPhucKhaoChoTiepNhan ?? 0), BieuTuong = "fa-rotate", Mau = "text-primary", DuongDan = Url.Action("Index", "PhucKhao", new { trangThai = TrangThaiPhucKhao.ChoTiepNhan }) },
+            new { Ten = "Lớp quá hạn nhập điểm", MoTa = "Bảng điểm chưa gửi duyệt", So = (int)(ViewBag.SoLopQuaHan ?? 0), BieuTuong = "fa-triangle-exclamation", Mau = "text-danger", DuongDan = Url.Action("Index", "BangDiem", new { trangThai = TrangThaiBangDiem.DangNhap }) },
+            new { Ten = "Lớp chưa phân công", MoTa = "Lớp đang mở chưa có giảng viên", So = (int)(ViewBag.SoLopChuaPhanCong ?? 0), BieuTuong = "fa-user-slash", Mau = "text-warning", DuongDan = Url.Action("Index", "LopHP") }
+        };
+        <h6 class="text-muted text-uppercase mb-3"><i class="fa-solid fa-list-check me-2"></i>Việc cần xử lý</h6>
+        <div class="row g-3 mb-4">
+            @foreach (var viec in viecCanXuLy)
+            {
+                <div class="col-xl-3 col-md-6">
+                    <div class="card border-0 shadow-sm rounded-3 h-100">
+                        <div class="card-body d-flex align-items-center gap-3">
+                            <i class="fa-solid @viec.BieuTuong fa-2x @(viec.So > 0 ? viec.Mau : "text-muted opacity-50")"></i>
+                            <div>
+                                <div class="fs-3 fw-bold lh-1 @(viec.So > 0 ? "" : "text-muted")">@viec.So</div>
+                                <div class="small fw-semibold">@viec.Ten</div>
+                                <div class="small text-muted">@viec.MoTa</div>
+                            </div>
+                            <a href="@viec.DuongDan" class="stretched-link" aria-label="@viec.Ten"></a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
 
     <div class="row mb-4">
         <div class="col-md-4">
@@ -30,6 +64,40 @@
                     <h2 class="mb-0">@ViewBag.TongLopHP</h2>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="text-muted mb-0">TIẾN ĐỘ BẢNG ĐIỂM TOÀN TRƯỜNG</h6>
+                <a href="@Url.Action("Index", "BangDiem")" class="small text-decoration-none">Danh sách bảng điểm <i class="fa-solid fa-arrow-right"></i></a>
+            </div>
+            @if (tongLopBangDiem == 0)
+            {
+                <p class="text-muted mb-0">Chưa có lớp học phần nào.</p>
+            }
+            else
+            {
+                <div class="progress mb-3" style="height: 22px;">
+                    @foreach (var tt in TrangThaiBangDiem.TatCa)
+                    {
+                        int soLopTT = soLop(tt);
+                        if (soLopTT == 0) { continue; }
+                        string phanTram = (100.0 * soLopTT / tongLopBangDiem).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+                        <div class="progress-bar @TrangThaiBangDiem.Mau(tt)" role="progressbar" style="width: @(phanTram)%" title="@tt: @soLopTT lớp">@soLopTT</div>
+                    }
+                </div>
+                <div class="d-flex flex-wrap gap-3 small">
+                    @foreach (var tt in TrangThaiBangDiem.TatCa)
+                    {
+                        <a href="@Url.Action("Index", "BangDiem", new { trangThai = tt })" class="text-decoration-none text-body">
+                            <span class="badge @TrangThaiBangDiem.Mau(tt)"><i class="fa-solid @TrangThaiBangDiem.BieuTuong(tt)"></i></span>
+                            @tt: <strong>@soLop(tt)</strong> lớp
+                        </a>
+                    }
+                </div>
+            }
         </div>
     </div>
 

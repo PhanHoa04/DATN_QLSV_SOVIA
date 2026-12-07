@@ -1,0 +1,402 @@
+@model DATN_StudentMangement.Models.BangDiemChiTiet
+@{
+    var lop = Model.Lop;
+    var tk = Model.ThongKe;
+    string trangThai = TrangThaiBangDiem.ChuanHoa(lop.TrangThaiBangDiem);
+    bool biTraLai = BangDiemHelper.BiTraLai(lop);
+    int buocHienTai = TrangThaiBangDiem.TatCa.IndexOf(trangThai);
+    ViewBag.Title = "Bảng điểm " + lop.MaLHP;
+    var cacLoc = new[]
+    {
+        new { Ma = "", Ten = "Tất cả", SoLuong = tk.SiSo, Mau = "bg-secondary" },
+        new { Ma = KetQuaHocPhan.Dat.ToString(), Ten = "Đạt", SoLuong = tk.Dat, Mau = "bg-success" },
+        new { Ma = KetQuaHocPhan.KhongDat.ToString(), Ten = "Không đạt", SoLuong = tk.KhongDat, Mau = "bg-danger" },
+        new { Ma = KetQuaHocPhan.CamThi.ToString(), Ten = "Cấm thi", SoLuong = tk.CamThi, Mau = "bg-dark" },
+        new { Ma = KetQuaHocPhan.ChuaCoDiem.ToString(), Ten = "Chưa có điểm", SoLuong = tk.ChuaCoDiem, Mau = "bg-secondary" }
+    };
+}
+
+<div class="card-custom">
+    @Html.Partial("_ThongBao")
+
+    <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
+        <div>
+            <h4 class="m-0 text-uppercase text-primary">
+                <i class="fa-solid fa-clipboard-list me-2"></i>Bảng điểm @lop.MaLHP
+                <span class="badge @TrangThaiBangDiem.Mau(trangThai) fs-6 align-middle ms-1">
+                    <i class="fa-solid @TrangThaiBangDiem.BieuTuong(trangThai) me-1"></i>@trangThai
+                </span>
+            </h4>
+            <div class="text-muted mt-1">
+                <strong>@Model.TenMH</strong> (@Model.SoTinChi TC) · GV: @Model.TenGV · @lop.HocKi @lop.NamHoc
+                @if (!string.IsNullOrEmpty(Model.TenKhoa))
+                {
+                    <span>· @Model.TenKhoa</span>
+                }
+            </div>
+            <div class="small text-muted">
+                Lịch: @lop.Thu @lop.Buoi · Số buổi học: <strong>@Model.SoBuoiHoc</strong> ·
+                vắng quá <strong>@Model.SoBuoiVangToiDa</strong> buổi (&gt; @QuyCheHelper.TyLeVangToiDa%) thì bị cấm thi
+            </div>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="@Url.Action("Index")" class="btn btn-outline-secondary"><i class="fa-solid fa-arrow-left"></i> Danh sách</a>
+            <a href="@Url.Action("XuatExcel", new { id = lop.MaLHP })" class="btn btn-outline-success"><i class="fa-solid fa-file-excel"></i> Xuất Excel</a>
+        </div>
+    </div>
+
+    @* Thanh tiến trình quy trình duyệt *@
+    <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
+        @for (int i = 0; i < TrangThaiBangDiem.TatCa.Count; i++)
+        {
+            var buoc = TrangThaiBangDiem.TatCa[i];
+            string mau = i < buocHienTai ? "bg-success" : (i == buocHienTai ? TrangThaiBangDiem.Mau(buoc) : "bg-light text-muted border");
+            <span class="badge @mau px-3 py-2">
+                @if (i < buocHienTai)
+                {
+                    <i class="fa-solid fa-check me-1"></i>
+                }
+                @buoc
+            </span>
+            if (i < TrangThaiBangDiem.TatCa.Count - 1)
+            {
+                <i class="fa-solid fa-chevron-right text-muted"></i>
+            }
+        }
+    </div>
+
+    @if (biTraLai)
+    {
+        <div class="alert alert-danger">
+            <i class="fa-solid fa-rotate-left me-2"></i><strong>Bảng điểm bị trả lại.</strong> @lop.LyDoTraLai
+            @if (Model.CoTheNhapDiem)
+            {
+                <span>Hãy sửa điểm rồi gửi duyệt lại.</span>
+            }
+        </div>
+    }
+
+    @* Các thao tác theo vai trò và trạng thái *@
+    @if (Model.CoTheNhapDiem || Model.CoTheGuiDuyet || Model.CoTheDuyet || Model.CoTheTraLai || Model.CoTheCongBo || Model.CoTheMoLai)
+    {
+        <div class="card border-0 bg-light rounded-3 mb-4">
+            <div class="card-body d-flex flex-wrap gap-2 align-items-center">
+                <span class="fw-bold me-2">Thao tác:</span>
+                @if (Model.CoTheNhapDiem)
+                {
+                    <a href="@Url.Action("DanhSachSinhVien", "LopHP", new { id = lop.MaLHP })" class="btn btn-primary">
+                        <i class="fa-solid fa-pen-to-square"></i> Nhập / sửa điểm
+                    </a>
+                }
+                @if (Model.CoTheGuiDuyet)
+                {
+                    using (Html.BeginForm("GuiDuyet", "BangDiem", FormMethod.Post, new { @class = "d-inline" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@lop.MaLHP" />
+                        <button type="submit" class="btn btn-warning"
+                                onclick="return confirm('Gửi bảng điểm cho Trưởng khoa duyệt?\nSau khi gửi bạn không sửa được điểm (trừ khi bị trả lại).\nSinh viên vắng quá quy định sẽ được ghi điểm thi 0.');">
+                            <i class="fa-solid fa-paper-plane"></i> Gửi duyệt
+                        </button>
+                    }
+                }
+                @if (Model.CoTheDuyet)
+                {
+                    using (Html.BeginForm("Duyet", "BangDiem", FormMethod.Post, new { @class = "d-inline" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@lop.MaLHP" />
+                        <button type="submit" class="btn btn-success" onclick="return confirm('Duyệt bảng điểm lớp @lop.MaLHP?');">
+                            <i class="fa-solid fa-circle-check"></i> Duyệt
+                        </button>
+                    }
+                }
+                @if (Model.CoTheCongBo)
+                {
+                    using (Html.BeginForm("CongBo", "BangDiem", FormMethod.Post, new { @class = "d-inline" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@lop.MaLHP" />
+                        <button type="submit" class="btn btn-success" onclick="return confirm('Công bố bảng điểm? Sinh viên sẽ xem được điểm và bảng điểm bị khóa.');">
+                            <i class="fa-solid fa-bullhorn"></i> Công bố điểm
+                        </button>
+                    }
+                }
+                @if (Model.CoTheTraLai)
+                {
+                    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modalTraLai">
+                        <i class="fa-solid fa-rotate-left"></i> Trả lại giảng viên
+                    </button>
+                }
+                @if (Model.CoTheMoLai)
+                {
+                    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modalMoLai">
+                        <i class="fa-solid fa-lock-open"></i> Mở lại bảng điểm
+                    </button>
+                }
+            </div>
+        </div>
+    }
+
+    <div class="row g-3 mb-4">
+        <div class="col-lg-7">
+            <div class="row g-3">
+                <div class="col-4">
+                    <div class="card border-0 shadow-sm rounded-3 h-100"><div class="card-body p-3 text-center">
+                        <div class="text-muted small fw-bold mb-1">Sĩ số</div><h4 class="mb-0 text-primary">@tk.SiSo</h4>
+                    </div></div>
+                </div>
+                <div class="col-4">
+                    <div class="card border-0 shadow-sm rounded-3 h-100"><div class="card-body p-3 text-center">
+                        <div class="text-muted small fw-bold mb-1">Tỷ lệ đạt</div><h4 class="mb-0 text-success">@tk.TyLeDat%</h4>
+                    </div></div>
+                </div>
+                <div class="col-4">
+                    <div class="card border-0 shadow-sm rounded-3 h-100"><div class="card-body p-3 text-center">
+                        <div class="text-muted small fw-bold mb-1">Điểm TB lớp</div><h4 class="mb-0 text-info">@(tk.DiemTrungBinh.HasValue ? DiemHelper.HienThi(tk.DiemTrungBinh) : "—")</h4>
+                    </div></div>
+                </div>
+                <div class="col-4">
+                    <div class="card border-0 shadow-sm rounded-3 h-100"><div class="card-body p-3 text-center">
+                        <div class="text-muted small fw-bold mb-1">Không đạt</div><h4 class="mb-0 text-danger">@tk.KhongDat</h4>
+                    </div></div>
+                </div>
+                <div class="col-4">
+                    <div class="card border-0 shadow-sm rounded-3 h-100"><div class="card-body p-3 text-center">
+                        <div class="text-muted small fw-bold mb-1">Cấm thi</div><h4 class="mb-0 text-dark">@tk.CamThi</h4>
+                    </div></div>
+                </div>
+                <div class="col-4">
+                    <div class="card border-0 shadow-sm rounded-3 h-100"><div class="card-body p-3 text-center">
+                        <div class="text-muted small fw-bold mb-1">Chưa có điểm</div><h4 class="mb-0 text-secondary">@tk.ChuaCoDiem</h4>
+                    </div></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-body p-3">
+                    <div class="text-muted small fw-bold mb-2">Phổ điểm chữ</div>
+                    <div style="height:170px"><canvas id="chartPhoDiem"></canvas></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <ul class="nav nav-pills mb-3 flex-wrap" id="locKetQua">
+        @foreach (var l in cacLoc)
+        {
+            <li class="nav-item">
+                <a href="#" class="nav-link @(l.Ma == "" ? "active" : "")" data-loc="@l.Ma">
+                    @l.Ten <span class="badge @l.Mau ms-1">@l.SoLuong</span>
+                </a>
+            </li>
+        }
+    </ul>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle" id="bangDiem" style="width:100%">
+            <thead class="table-light text-center">
+                <tr>
+                    <th>Mã SV</th>
+                    <th>Họ và tên</th>
+                    <th>Lớp</th>
+                    <th>TX1</th>
+                    <th>TX2</th>
+                    <th>Thi</th>
+                    <th>Tổng kết</th>
+                    <th>Điểm chữ</th>
+                    <th>Vắng</th>
+                    <th>Kết quả</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var d in Model.DanhSach)
+                {
+                    var ct = d.Diem;
+                    <tr data-kq="@d.KetQua.ToString()">
+                        <td class="text-center fw-bold">@ct.MaSV</td>
+                        <td>
+                            @d.HoTen
+                            @if (d.CoPhucKhao)
+                            {
+                                <span class="badge bg-info text-dark ms-1" title="Sinh viên có đơn phúc khảo"><i class="fa-solid fa-rotate"></i> Phúc khảo</span>
+                            }
+                        </td>
+                        <td class="text-center small">@d.MaLop</td>
+                        <td class="text-center">@DiemHelper.HienThi(ct.DiemTX1)</td>
+                        <td class="text-center">@DiemHelper.HienThi(ct.DiemTX2)</td>
+                        <td class="text-center">@DiemHelper.HienThi(ct.DiemThi)</td>
+                        <td class="text-center fw-bold">@DiemHelper.HienThi(ct.DiemTongKet)</td>
+                        <td class="text-center fw-bold">@d.DiemChu</td>
+                        <td class="text-center @(d.KetQua == KetQuaHocPhan.CamThi ? "text-danger fw-bold" : "")" data-order="@(ct.SoBuoiVang ?? 0)">
+                            @(ct.SoBuoiVang ?? 0)/@Model.SoBuoiHoc
+                        </td>
+                        <td class="text-center"><span class="badge @QuyCheHelper.MauKetQua(d.KetQua)">@QuyCheHelper.TenKetQua(d.KetQua)</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="row g-4 mt-2">
+        <div class="col-lg-6">
+            <h6 class="fw-bold"><i class="fa-solid fa-timeline me-2 text-primary"></i>Quá trình xử lý bảng điểm</h6>
+            @if (Model.QuaTrinh.Count == 0)
+            {
+                <div class="text-muted small">Chưa có thao tác nào.</div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush small">
+                    @foreach (var n in Model.QuaTrinh)
+                    {
+                        <li class="list-group-item px-0">
+                            <span class="text-muted">@n.ThoiGian.ToString("dd/MM/yyyy HH:mm")</span>
+                            · <strong>@n.HanhDong</strong> · @n.TenDangNhap
+                            @if (!string.IsNullOrEmpty(n.ChiTiet))
+                            {
+                                <div class="text-muted">@n.ChiTiet</div>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+        <div class="col-lg-6">
+            <h6 class="fw-bold"><i class="fa-solid fa-pen-ruler me-2 text-primary"></i>Lịch sử sửa điểm (@Model.LichSuSuaDiem.Count)</h6>
+            @if (Model.LichSuSuaDiem.Count == 0)
+            {
+                <div class="text-muted small">Chưa có lần sửa điểm nào được ghi nhận.</div>
+            }
+            else
+            {
+                <div style="max-height:320px; overflow-y:auto">
+                    <table class="table table-sm small align-middle">
+                        <thead class="table-light"><tr><th>Thời gian</th><th>SV</th><th>Người sửa</th><th>Thay đổi</th></tr></thead>
+                        <tbody>
+                            @foreach (var ls in Model.LichSuSuaDiem)
+                            {
+                                <tr>
+                                    <td class="text-nowrap">@ls.ThoiGian.ToString("dd/MM HH:mm")</td>
+                                    <td>@ls.MaSV</td>
+                                    <td>@ls.NguoiSua</td>
+                                    <td>
+                                        @ls.NoiDung
+                                        @if (!string.IsNullOrEmpty(ls.LyDo))
+                                        {
+                                            <div class="text-muted">@ls.LyDo</div>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@if (Model.CoTheTraLai)
+{
+    <div class="modal fade" id="modalTraLai" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                @using (Html.BeginForm("TraLai", "BangDiem", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@lop.MaLHP" />
+                    <div class="modal-header bg-danger text-white">
+                        <h5 class="modal-title">Trả lại bảng điểm @lop.MaLHP</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <label class="form-label fw-bold">Lý do trả lại <span class="text-danger">*</span></label>
+                        <textarea name="lyDo" class="form-control" rows="3" required minlength="5" maxlength="450"
+                                  placeholder="VD: Điểm TX2 của SV240005 chưa khớp biên bản, đề nghị kiểm tra lại."></textarea>
+                        <div class="form-text">Giảng viên sẽ thấy lý do này và sửa điểm trước khi gửi duyệt lại.</div>
+                    </div>
+                    <div class="modal-footer bg-light">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-danger"><i class="fa-solid fa-rotate-left"></i> Trả lại</button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@if (Model.CoTheMoLai)
+{
+    <div class="modal fade" id="modalMoLai" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                @using (Html.BeginForm("MoLai", "BangDiem", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@lop.MaLHP" />
+                    <div class="modal-header bg-danger text-white">
+                        <h5 class="modal-title">Mở lại bảng điểm @lop.MaLHP</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-warning small py-2">
+                            Bảng điểm quay về trạng thái "Đang nhập": sinh viên tạm thời không xem được điểm lớp này;
+                            giảng viên sửa xong phải gửi duyệt lại từ đầu.
+                        </div>
+                        <label class="form-label fw-bold">Lý do mở lại <span class="text-danger">*</span></label>
+                        <textarea name="lyDo" class="form-control" rows="3" required minlength="5" maxlength="450"
+                                  placeholder="VD: Nhập nhầm điểm thi của 2 sinh viên (theo đơn của giảng viên ngày ...)."></textarea>
+                    </div>
+                    <div class="modal-footer bg-light">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-danger"><i class="fa-solid fa-lock-open"></i> Mở lại</button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@section scripts {
+    <script src="@Url.Content("~/Scripts/chartjs/chart.umd.js")"></script>
+    <script>
+        $(function () {
+            var locHienTai = '';
+            $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
+                if (settings.nTable.id !== 'bangDiem' || locHienTai === '') return true;
+                var row = settings.aoData[dataIndex].nTr;
+                return row && row.getAttribute('data-kq') === locHienTai;
+            });
+            var bang = $('#bangDiem').DataTable({ pageLength: 50, order: [[0, 'asc']] });
+
+            $('#locKetQua').on('click', 'a[data-loc]', function (e) {
+                e.preventDefault();
+                $('#locKetQua a').removeClass('active');
+                $(this).addClass('active');
+                locHienTai = layData(this, 'loc');
+                bang.draw();
+            });
+
+            var phoDiem = @Html.Raw(Json.Encode(tk.PhoDiem.Values));
+            var nhan = @Html.Raw(Json.Encode(tk.PhoDiem.Keys));
+            new Chart(document.getElementById('chartPhoDiem'), {
+                type: 'bar',
+                data: {
+                    labels: nhan,
+                    datasets: [{
+                        label: 'Số sinh viên',
+                        data: phoDiem,
+                        backgroundColor: nhan.map(function (c) { return c === 'F' ? '#dc3545' : (c.charAt(0) === 'D' ? '#fd7e14' : '#0d6efd'); })
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+                }
+            });
+        });
+    </script>
+}

@@ -1,0 +1,96 @@
+@model DATN_StudentMangement.Models.BoLocBaoCao
+@* Bộ lọc dùng chung cho các báo cáo. ViewData["BoLocAction"]: action nhận bộ lọc; ViewData["BoLocHienLoai"]: hiện ô Loại + Lớp hành chính. *@
+@{
+    string action = ViewData["BoLocAction"] as string ?? "KhongDat";
+    bool hienLoai = ViewData["BoLocHienLoai"] as bool? ?? false;
+    var dsNamHoc = ViewBag.DSNamHoc as List<string> ?? new List<string>();
+    var dsKhoa = ViewBag.DSKhoa as List<Khoa> ?? new List<Khoa>();
+    var dsMon = ViewBag.DSMonHoc as List<Monhoc> ?? new List<Monhoc>();
+    var dsLopHC = ViewBag.DSLopHanhChinh as List<LopHanhChinh> ?? new List<LopHanhChinh>();
+    var dsLopHP = ViewBag.DSLopHP as List<BangDiemDong> ?? new List<BangDiemDong>();
+}
+
+<form method="get" action="@Url.Action(action)" class="row g-2 mb-4 bg-light p-3 rounded mx-0 align-items-end">
+    <div class="col-md-2">
+        <label class="form-label small fw-bold">Năm học</label>
+        <select name="NamHoc" class="form-select">
+            <option value="">-- Tất cả --</option>
+            @foreach (var n in dsNamHoc)
+            {
+                <option value="@n" @(n == Model.NamHoc ? "selected" : "")>@n</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-2">
+        <label class="form-label small fw-bold">Học kỳ</label>
+        <select name="HocKi" class="form-select">
+            <option value="">-- Tất cả --</option>
+            @foreach (var hk in HangSo.HocKy.TatCa)
+            {
+                <option value="@hk" @(hk == Model.HocKi ? "selected" : "")>@hk</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label small fw-bold">Khoa (quản lý môn)</label>
+        <select name="MaKhoa" class="form-select">
+            <option value="">-- Tất cả khoa --</option>
+            @foreach (var k in dsKhoa)
+            {
+                <option value="@k.MaKhoa" @(k.MaKhoa == Model.MaKhoa ? "selected" : "")>@k.TenKhoa</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label small fw-bold">Môn học</label>
+        <select name="MaMH" class="form-select">
+            <option value="">-- Tất cả môn --</option>
+            @foreach (var m in dsMon)
+            {
+                <option value="@m.MaMH" @(m.MaMH == Model.MaMH ? "selected" : "")>@m.MaMH – @m.TenMH</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-2">
+        <label class="form-label small fw-bold">Phạm vi bảng điểm</label>
+        <select name="PhamVi" class="form-select">
+            <option value="congbo" @(Model.ChiDaCongBo ? "selected" : "")>Đã công bố</option>
+            <option value="tatca" @(!Model.ChiDaCongBo ? "selected" : "")>Mọi trạng thái</option>
+        </select>
+    </div>
+    <div class="col-md-4">
+        <label class="form-label small fw-bold">Lớp học phần</label>
+        <select name="MaLHP" class="form-select">
+            <option value="">-- Tất cả lớp học phần --</option>
+            @foreach (var l in dsLopHP)
+            {
+                <option value="@l.MaLHP" @(l.MaLHP == Model.MaLHP ? "selected" : "")>@l.MaLHP – @l.TenMH (@(l.TenGV ?? "chưa phân công"))</option>
+            }
+        </select>
+    </div>
+    @if (hienLoai)
+    {
+        <div class="col-md-3">
+            <label class="form-label small fw-bold">Lớp hành chính</label>
+            <select name="MaLop" class="form-select">
+                <option value="">-- Tất cả lớp --</option>
+                @foreach (var l in dsLopHC)
+                {
+                    <option value="@l.MaLop" @(l.MaLop == Model.MaLop ? "selected" : "")>@l.MaLop – @l.TenLop</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-bold">Loại</label>
+            <select name="Loai" class="form-select">
+                <option value="" @(string.IsNullOrEmpty(Model.Loai) ? "selected" : "")>Không đạt + cấm thi</option>
+                <option value="khongdat" @(Model.Loai == "khongdat" ? "selected" : "")>Không đạt (do điểm)</option>
+                <option value="camthi" @(Model.Loai == "camthi" ? "selected" : "")>Cấm thi (vắng quá quy định)</option>
+            </select>
+        </div>
+    }
+    <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-fill"><i class="fa-solid fa-filter"></i> Lọc</button>
+        <a href="@Url.Action(action)" class="btn btn-outline-secondary" title="Xóa bộ lọc"><i class="fa-solid fa-xmark"></i></a>
+    </div>
+</form>

@@ -1,0 +1,63 @@
+@model DATN_StudentMangement.Models.HoSoHocTap
+@* Tóm tắt kết quả học tập (thẻ số liệu + cảnh báo học vụ) – dùng chung cho hồ sơ học tập và trang chủ sinh viên. *@
+@{
+    var tk = Model.TongKet ?? new TongKetHocTap();
+    var hkCanhBao = tk.HocKyGanNhat;
+}
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-body p-3 text-center">
+                <div class="text-muted small fw-bold mb-1">Tín chỉ tích lũy</div>
+                <h4 class="mb-0 text-primary">@tk.TinChiTichLuy</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-body p-3 text-center">
+                <div class="text-muted small fw-bold mb-1">ĐTB tích lũy (hệ 4)</div>
+                <h4 class="mb-0 text-success">@(tk.DiemTBTichLuy4.HasValue ? DiemHelper.HienThi(tk.DiemTBTichLuy4) : "—")</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-body p-3 text-center">
+                <div class="text-muted small fw-bold mb-1">ĐTB tích lũy (hệ 10)</div>
+                <h4 class="mb-0 text-info">@(tk.DiemTBTichLuy10.HasValue ? DiemHelper.HienThi(tk.DiemTBTichLuy10) : "—")</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-body p-3 text-center">
+                <div class="text-muted small fw-bold mb-1">Xếp loại</div>
+                <h4 class="mb-0">@(string.IsNullOrEmpty(tk.XepLoai) ? "—" : tk.XepLoai)</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-body p-3 text-center">
+                <div class="text-muted small fw-bold mb-1">Học phần nợ</div>
+                <h4 class="mb-0 @(tk.MonNo.Count > 0 ? "text-danger" : "text-muted")">@tk.MonNo.Count <small class="fs-6">(@tk.TinChiNo TC)</small></h4>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (tk.BiCanhBao && hkCanhBao != null)
+{
+    <div class="alert alert-danger">
+        <div class="fw-bold mb-1"><i class="fa-solid fa-triangle-exclamation me-2"></i>Cảnh báo kết quả học tập – @hkCanhBao.TenHocKy</div>
+        <ul class="mb-1">
+            @foreach (var lyDo in hkCanhBao.CanhBao)
+            {
+                <li>@lyDo</li>
+            }
+        </ul>
+        <div class="small">Theo Điều 11 Thông tư 08/2021/TT-BGDĐT. Sinh viên cần liên hệ cố vấn học tập để lập kế hoạch học tập phù hợp.</div>
+    </div>
+}

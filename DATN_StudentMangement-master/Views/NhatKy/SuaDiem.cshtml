@@ -1,0 +1,90 @@
+@model List<DATN_StudentMangement.Models.LichSuSuaDiem>
+@{
+    ViewBag.Title = "Lịch sử sửa điểm";
+    var tuNgay = ViewBag.TuNgay as DateTime?;
+    var denNgay = ViewBag.DenNgay as DateTime?;
+    int soDongToiDa = ViewBag.SoDongToiDa ?? 1000;
+    // Trang nhật ký hệ thống chỉ dành cho Quản trị hệ thống; Phòng Đào tạo chỉ xem trang này.
+    bool laQuanTri = Session[HangSo.SessionKey.Quyen] as string == HangSo.Quyen.Admin;
+}
+
+<div class="card-custom">
+    @Html.Partial("_ThongBao")
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="m-0 text-uppercase text-primary"><i class="fa-solid fa-pen-ruler me-2"></i>Lịch sử sửa điểm</h4>
+        @if (laQuanTri)
+        {
+            <a href="@Url.Action("Index")" class="btn btn-outline-secondary"><i class="fa-solid fa-arrow-left"></i> Nhật ký hệ thống</a>
+        }
+    </div>
+
+    <p class="text-muted small">
+        Mọi lần nhập / sửa điểm (nhập tay, nhập Excel, điểm thi 0 do cấm thi, chấm phúc khảo) đều được ghi lại kèm người sửa,
+        giá trị cũ → mới và lý do.
+    </p>
+
+    <form method="get" action="@Url.Action("SuaDiem")" class="row g-2 mb-4 bg-light p-3 rounded mx-0 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small fw-bold">Lớp học phần</label>
+            <input type="text" name="maLHP" class="form-control" value="@ViewBag.MaLHP" placeholder="VD: LHP_2627_K1_001" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-bold">Mã sinh viên</label>
+            <input type="text" name="maSV" class="form-control" value="@ViewBag.MaSV" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-bold">Từ ngày</label>
+            <input type="date" name="tuNgay" class="form-control" value="@(tuNgay.HasValue ? tuNgay.Value.ToString("yyyy-MM-dd") : "")" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-bold">Đến ngày</label>
+            <input type="date" name="denNgay" class="form-control" value="@(denNgay.HasValue ? denNgay.Value.ToString("yyyy-MM-dd") : "")" />
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-fill"><i class="fa-solid fa-filter"></i> Lọc</button>
+            <a href="@Url.Action("SuaDiem")" class="btn btn-outline-secondary" title="Xóa bộ lọc"><i class="fa-solid fa-xmark"></i></a>
+        </div>
+    </form>
+
+    @if (Model.Count >= soDongToiDa)
+    {
+        <div class="alert alert-info small py-2">Chỉ hiển thị @soDongToiDa dòng mới nhất – hãy thu hẹp bộ lọc để xem dữ liệu cũ hơn.</div>
+    }
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle small" id="bangSuaDiem" style="width:100%">
+            <thead class="table-light text-center">
+                <tr>
+                    <th style="width:140px">Thời gian</th>
+                    <th>Lớp học phần</th>
+                    <th>Mã SV</th>
+                    <th>Người sửa</th>
+                    <th>Thay đổi</th>
+                    <th>Lý do</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var l in Model)
+                {
+                    <tr>
+                        <td class="text-center" data-order="@l.ThoiGian.ToString("yyyyMMddHHmmss")">@l.ThoiGian.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                        <td>@l.MaLHP</td>
+                        <td>@l.MaSV</td>
+                        <td class="fw-bold">@l.NguoiSua</td>
+                        <td>@l.NoiDung</td>
+                        <td class="text-muted">@l.LyDo</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        $(function () {
+            $('#bangSuaDiem').DataTable({ pageLength: 50, order: [[0, 'desc']] });
+        });
+    </script>
+}

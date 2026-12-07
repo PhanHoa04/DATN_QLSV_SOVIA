@@ -1,0 +1,209 @@
+@model List<DATN_StudentMangement.Models.PhucKhaoDong>
+@{
+    ViewBag.Title = "Phúc khảo";
+    bool laGV = ViewBag.LaGiangVien ?? false;
+    string trangThai = ViewBag.TrangThai as string ?? "";
+    var dem = ViewBag.DemTheoTrangThai as Dictionary<string, int> ?? new Dictionary<string, int>();
+    var cacTab = laGV
+        ? new List<string> { TrangThaiPhucKhao.DaChuyenGV, TrangThaiPhucKhao.DaCoKetQua }
+        : new List<string>(TrangThaiPhucKhao.TatCa);
+    string tatCa = DATN_StudentMangement.Controllers.PhucKhaoController.TatCaTrangThai;
+}
+
+<div class="card-custom">
+    @Html.Partial("_ThongBao")
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="m-0 text-uppercase text-primary"><i class="fa-solid fa-rotate me-2"></i>@(laGV ? "Phúc khảo cần chấm lại" : "Tiếp nhận phúc khảo")</h4>
+    </div>
+
+    <p class="text-muted small">
+        @if (laGV)
+        {
+            <span>Các đơn Phòng Đào tạo đã chuyển cho bạn. Sau khi chấm lại, nhập điểm thi mới (giữ nguyên nếu không thay đổi); điểm tổng kết được tính lại và ghi vào lịch sử sửa điểm.</span>
+        }
+        else
+        {
+            <span>Sinh viên gửi đơn trong @QuyCheHelper.SoNgayPhucKhao ngày kể từ ngày công bố điểm. Phòng Đào tạo kiểm tra đơn rồi chuyển cho giảng viên dạy lớp chấm lại, hoặc từ chối (ghi rõ lý do).</span>
+        }
+    </p>
+
+    <ul class="nav nav-pills mb-3 flex-wrap">
+        @foreach (var tt in cacTab)
+        {
+            <li class="nav-item">
+                <a class="nav-link @(trangThai == tt ? "active" : "")" href="@Url.Action("Index", new { trangThai = tt })">
+                    @tt <span class="badge @TrangThaiPhucKhao.Mau(tt) ms-1">@(dem.ContainsKey(tt) ? dem[tt] : 0)</span>
+                </a>
+            </li>
+        }
+        <li class="nav-item">
+            <a class="nav-link @(trangThai == tatCa ? "active" : "")" href="@Url.Action("Index", new { trangThai = tatCa })">Tất cả</a>
+        </li>
+    </ul>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle small" id="bangPhucKhao" style="width:100%">
+            <thead class="table-light text-center">
+                <tr>
+                    <th>#</th>
+                    <th>Ngày gửi</th>
+                    <th>Sinh viên</th>
+                    <th>Học phần</th>
+                    <th>Thi / Tổng kết hiện tại</th>
+                    <th>Lý do</th>
+                    <th>Trạng thái</th>
+                    <th>Kết quả / ghi chú</th>
+                    <th style="width:150px">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var d in Model)
+                {
+                    var p = d.PhucKhao;
+                    <tr>
+                        <td class="text-center">@p.Id</td>
+                        <td class="text-center" data-order="@p.NgayGui.ToString("yyyyMMddHHmm")">@p.NgayGui.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td><span class="fw-bold">@p.MaSV</span><div>@d.HoTenSV</div></td>
+                        <td>
+                            <a href="@Url.Action("ChiTiet", "BangDiem", new { id = p.MaLHP })">@p.MaLHP</a>
+                            <div>@d.TenMH</div>
+                            <div class="text-muted">@d.HocKi @d.NamHoc · GV: @(d.TenGV ?? "—")</div>
+                        </td>
+                        <td class="text-center">
+                            @(p.TrangThai == TrangThaiPhucKhao.DaCoKetQua ? DiemHelper.HienThi(p.DiemThiMoi) : DiemHelper.HienThi(p.DiemThiCu))
+                            / @DiemHelper.HienThi(d.DiemTongKet)
+                        </td>
+                        <td>@p.LyDo</td>
+                        <td class="text-center"><span class="badge @TrangThaiPhucKhao.Mau(p.TrangThai)">@p.TrangThai</span></td>
+                        <td>
+                            @if (p.TrangThai == TrangThaiPhucKhao.DaCoKetQua)
+                            {
+                                <div>Điểm thi: @DiemHelper.HienThi(p.DiemThiCu) → <strong>@DiemHelper.HienThi(p.DiemThiMoi)</strong></div>
+                            }
+                            @if (!string.IsNullOrEmpty(p.GhiChu))
+                            {
+                                <div class="text-muted">@p.GhiChu</div>
+                            }
+                            @if (p.NgayXuLy.HasValue)
+                            {
+                                <div class="text-muted">@p.NguoiXuLy · @p.NgayXuLy.Value.ToString("dd/MM/yyyy")</div>
+                            }
+                        </td>
+                        <td class="text-center">
+                            @if (!laGV && p.TrangThai == TrangThaiPhucKhao.ChoTiepNhan)
+                            {
+                                <button type="button" class="btn btn-sm btn-primary mb-1 btn-xoa" data-form="#formChuyen" data-id="@p.Id"
+                                        data-confirm="Chuyển đơn #@p.Id cho giảng viên @(d.TenGV ?? d.MaGV) chấm lại?">
+                                    <i class="fa-solid fa-share"></i> Chuyển GV
+                                </button>
+                            }
+                            @if (!laGV && (p.TrangThai == TrangThaiPhucKhao.ChoTiepNhan || p.TrangThai == TrangThaiPhucKhao.DaChuyenGV))
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-danger mb-1" data-id="@p.Id" onclick="moTuChoi(this)">
+                                    <i class="fa-solid fa-ban"></i> Từ chối
+                                </button>
+                            }
+                            @if (laGV && p.TrangThai == TrangThaiPhucKhao.DaChuyenGV)
+                            {
+                                <button type="button" class="btn btn-sm btn-success" data-id="@p.Id" data-sv="@p.MaSV – @d.HoTenSV"
+                                        data-mon="@d.TenMH" data-diem="@DiemHelper.HienThi(p.DiemThiCu)" onclick="moChamLai(this)">
+                                    <i class="fa-solid fa-pen"></i> Nhập kết quả
+                                </button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (!laGV)
+{
+    using (Html.BeginForm("ChuyenGV", "PhucKhao", FormMethod.Post, new { id = "formChuyen" }))
+    {
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" />
+    }
+
+    <div class="modal fade" id="modalTuChoi" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                @using (Html.BeginForm("TuChoi", "PhucKhao", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" id="tuChoiId" />
+                    <div class="modal-header bg-danger text-white">
+                        <h5 class="modal-title">Từ chối đơn phúc khảo <span id="tuChoiSo"></span></h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <label class="form-label fw-bold">Lý do từ chối <span class="text-danger">*</span></label>
+                        <textarea name="lyDo" class="form-control" rows="3" required minlength="5" maxlength="450"
+                                  placeholder="VD: Đơn gửi quá hạn / học phần không có bài thi viết."></textarea>
+                        <div class="form-text">Sinh viên sẽ thấy lý do này ở trang phúc khảo của mình.</div>
+                    </div>
+                    <div class="modal-footer bg-light">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-danger">Từ chối</button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="modal fade" id="modalChamLai" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                @using (Html.BeginForm("ChamLai", "PhucKhao", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" id="chamLaiId" />
+                    <div class="modal-header bg-success text-white">
+                        <h5 class="modal-title">Kết quả phúc khảo</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-2"><span class="text-muted">Sinh viên:</span> <strong id="chamLaiSV"></strong></div>
+                        <div class="mb-3"><span class="text-muted">Học phần:</span> <span id="chamLaiMon"></span> · <span class="text-muted">điểm thi hiện tại:</span> <strong id="chamLaiDiemCu"></strong></div>
+                        <label class="form-label fw-bold">Điểm thi sau phúc khảo <span class="text-danger">*</span></label>
+                        <input type="number" name="diemThiMoi" id="chamLaiDiemMoi" class="form-control" min="0" max="10" step="0.25" required />
+                        <label class="form-label fw-bold mt-3">Ghi chú</label>
+                        <textarea name="ghiChu" class="form-control" rows="2" maxlength="450" placeholder="VD: Cộng thêm 0,5 điểm câu 3 do chấm sót."></textarea>
+                    </div>
+                    <div class="modal-footer bg-light">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-success" onclick="return confirm('Lưu kết quả phúc khảo? Điểm tổng kết sẽ được tính lại.');">Lưu kết quả</button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@section scripts {
+    <script>
+        $(function () {
+            $('#bangPhucKhao').DataTable({ pageLength: 25, order: [[1, 'desc']], columnDefs: [{ orderable: false, targets: [8] }] });
+        });
+
+        function moTuChoi(btn) {
+            var id = layData(btn, 'id');
+            $('#tuChoiId').val(id);
+            $('#tuChoiSo').text('#' + id);
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('modalTuChoi')).show();
+        }
+
+        function moChamLai(btn) {
+            $('#chamLaiId').val(layData(btn, 'id'));
+            $('#chamLaiSV').text(layData(btn, 'sv'));
+            $('#chamLaiMon').text(layData(btn, 'mon'));
+            $('#chamLaiDiemCu').text(layData(btn, 'diem'));
+            $('#chamLaiDiemMoi').val(layData(btn, 'diem'));
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('modalChamLai')).show();
+        }
+    </script>
+}

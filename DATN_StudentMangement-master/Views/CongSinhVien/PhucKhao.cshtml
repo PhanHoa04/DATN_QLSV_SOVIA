@@ -1,0 +1,105 @@
+@model List<DATN_StudentMangement.Models.PhucKhaoDong>
+@{
+    ViewBag.Title = "Phúc khảo";
+    var duocGui = ViewBag.DuocGui as List<HocPhanPhucKhao> ?? new List<HocPhanPhucKhao>();
+    int soNgay = ViewBag.SoNgayPhucKhao ?? 15;
+}
+
+<div class="card-custom">
+    @Html.Partial("_ThongBao")
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="m-0 text-uppercase text-primary"><i class="fa-solid fa-rotate me-2"></i>Phúc khảo bài thi</h4>
+        <a href="@Url.Action("Index")" class="btn btn-outline-secondary"><i class="fa-solid fa-arrow-left"></i> Trang sinh viên</a>
+    </div>
+
+    <div class="card border-0 bg-light rounded-3 mb-4">
+        <div class="card-body">
+            <h6 class="fw-bold mb-3">Gửi đơn phúc khảo</h6>
+            @if (duocGui.Count == 0)
+            {
+                <div class="text-muted">
+                    Hiện không có học phần nào có thể phúc khảo. Bạn được gửi đơn trong vòng <strong>@soNgay ngày</strong> kể từ ngày điểm được công bố;
+                    mỗi học phần một đơn; sinh viên bị cấm thi không được phúc khảo.
+                </div>
+            }
+            else
+            {
+                using (Html.BeginForm("GuiPhucKhao", "CongSinhVien", FormMethod.Post, new { @class = "row g-3" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="col-md-5">
+                        <label class="form-label small fw-bold">Học phần</label>
+                        <select name="maLHP" class="form-select" required>
+                            @foreach (var hp in duocGui)
+                            {
+                                <option value="@hp.MaLHP">
+                                    @hp.TenMH (@hp.HocKi @hp.NamHoc) – thi @DiemHelper.HienThi(hp.DiemThi), tổng kết @DiemHelper.HienThi(hp.DiemTongKet)@(hp.HanPhucKhao.HasValue ? " – hạn " + hp.HanPhucKhao.Value.ToString("dd/MM/yyyy") : "")
+                                </option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label small fw-bold">Lý do phúc khảo</label>
+                        <textarea name="lyDo" class="form-control" rows="2" required minlength="10" maxlength="500"
+                                  placeholder="VD: Em làm đủ các câu nhưng điểm thấp hơn dự kiến, đề nghị chấm lại câu 3."></textarea>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100" onclick="return confirm('Gửi đơn phúc khảo? Mỗi học phần chỉ gửi được một đơn.');">
+                            <i class="fa-solid fa-paper-plane"></i> Gửi đơn
+                        </button>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    <h6 class="fw-bold mb-3">Đơn đã gửi</h6>
+    @if (Model.Count == 0)
+    {
+        <div class="text-muted">Bạn chưa gửi đơn phúc khảo nào.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle">
+                <thead class="table-light text-center small">
+                    <tr>
+                        <th>Ngày gửi</th>
+                        <th>Học phần</th>
+                        <th>Lý do</th>
+                        <th>Trạng thái</th>
+                        <th>Điểm thi trước → sau</th>
+                        <th>Ghi chú</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var d in Model)
+                    {
+                        var p = d.PhucKhao;
+                        <tr>
+                            <td class="text-center small">@p.NgayGui.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>
+                                <div class="fw-bold">@d.TenMH</div>
+                                <div class="small text-muted">@p.MaLHP · @d.HocKi @d.NamHoc · GV: @(d.TenGV ?? "—")</div>
+                            </td>
+                            <td class="small">@p.LyDo</td>
+                            <td class="text-center"><span class="badge @TrangThaiPhucKhao.Mau(p.TrangThai)">@p.TrangThai</span></td>
+                            <td class="text-center">
+                                @if (p.TrangThai == TrangThaiPhucKhao.DaCoKetQua)
+                                {
+                                    <span>@DiemHelper.HienThi(p.DiemThiCu) → <strong>@DiemHelper.HienThi(p.DiemThiMoi)</strong></span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                            <td class="small">@p.GhiChu</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

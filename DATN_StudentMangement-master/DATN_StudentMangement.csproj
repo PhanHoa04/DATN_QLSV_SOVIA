@@ -336,6 +336,63 @@
   <ItemGroup>
     <Service Include="{508349B6-6B84-4DF5-91F0-309BEEBAD82D}" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Controllers\BangDiemController.cs" />
+    <Compile Include="Controllers\BaoCaoController.cs" />
+    <Compile Include="Controllers\CoVanController.cs" />
+    <Compile Include="Controllers\CongSinhVienController.cs" />
+    <Compile Include="Controllers\KhoaController.cs" />
+    <Compile Include="Controllers\LopHanhChinhController.cs" />
+    <Compile Include="Controllers\NhatKyController.cs" />
+    <Compile Include="Controllers\PhucKhaoController.cs" />
+    <Compile Include="Controllers\TaiKhoanController.cs" />
+    <Compile Include="Controllers\TruongKhoaController.cs" />
+    <Compile Include="Helpers\BangDiemHelper.cs" />
+    <Compile Include="Helpers\HoSoHelper.cs" />
+    <Compile Include="Helpers\KetQuaHocTapHelper.cs" />
+    <Compile Include="Helpers\MenuHelper.cs" />
+    <Compile Include="Helpers\NhatKyHelper.cs" />
+    <Compile Include="Helpers\PhanQuyenHelper.cs" />
+    <Compile Include="Helpers\PhucKhaoHelper.cs" />
+    <Compile Include="Helpers\QuyCheHelper.cs" />
+    <Compile Include="Helpers\TaiKhoanSinhVienHelper.cs" />
+    <Compile Include="Models\Khoa.cs">
+      <DependentUpon>SoviaModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Models\LichSuSuaDiem.cs">
+      <DependentUpon>SoviaModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Models\LopHanhChinh.cs">
+      <DependentUpon>SoviaModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Models\NhatKyHeThong.cs">
+      <DependentUpon>SoviaModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Models\PhucKhao.cs">
+      <DependentUpon>SoviaModel.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Models\TacNhanViewModels.cs" />
+    <Content Include="Views\BangDiem\ChiTiet.cshtml" />
+    <Content Include="Views\BangDiem\Index.cshtml" />
+    <Content Include="Views\BaoCao\KhongDat.cshtml" />
+    <Content Include="Views\BaoCao\PhoDiem.cshtml" />
+    <Content Include="Views\BaoCao\_BoLoc.cshtml" />
+    <Content Include="Views\CoVan\Index.cshtml" />
+    <Content Include="Views\CongSinhVien\Index.cshtml" />
+    <Content Include="Views\CongSinhVien\LichHoc.cshtml" />
+    <Content Include="Views\CongSinhVien\PhucKhao.cshtml" />
+    <Content Include="Views\Khoa\Index.cshtml" />
+    <Content Include="Views\LopHanhChinh\Index.cshtml" />
+    <Content Include="Views\NhatKy\Index.cshtml" />
+    <Content Include="Views\NhatKy\SuaDiem.cshtml" />
+    <Content Include="Views\PhucKhao\Index.cshtml" />
+    <Content Include="Views\Shared\ChiTietLop.cshtml" />
+    <Content Include="Views\Shared\HoSoHocTap.cshtml" />
+    <Content Include="Views\Shared\_TomTatHocTap.cshtml" />
+    <Content Include="Views\TaiKhoan\Index.cshtml" />
+    <Content Include="Views\TruongKhoa\Index.cshtml" />
+    <Content Include="Views\TruongKhoa\PhanCong.cshtml" />
+  </ItemGroup>
   <PropertyGroup>
     <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">10.0</VisualStudioVersion>
     <VSToolsPath Condition="'$(VSToolsPath)' == ''">$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)</VSToolsPath>

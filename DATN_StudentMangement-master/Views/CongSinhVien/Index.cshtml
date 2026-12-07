@@ -1,0 +1,89 @@
+@model DATN_StudentMangement.Models.HoSoHocTap
+@{
+    ViewBag.Title = "Trang sinh viên";
+    var sv = Model.SinhVien;
+    var dsLop = ViewBag.LopHocKyNay as List<LopHP> ?? new List<LopHP>();
+    int soPhucKhao = ViewBag.SoPhucKhaoDangXuLy ?? 0;
+    string thuHomNay = HocKyHelper.ThuTrongTuan(DateTime.Today.DayOfWeek);
+}
+
+<div class="card-custom">
+    @Html.Partial("_ThongBao")
+
+    <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-3">
+        <div>
+            <h4 class="m-0 text-primary">Xin chào, @sv.HoTen</h4>
+            <div class="text-muted">
+                @sv.MaSV · @(Model.Lop != null ? Model.Lop.MaLop : "Chưa xếp lớp") · @(string.IsNullOrEmpty(Model.TenKhoa) ? sv.NganhHoc : Model.TenKhoa)
+            </div>
+            @if (Model.CoVan != null)
+            {
+                <div class="small mt-1">
+                    <i class="fa-solid fa-user-tie me-1 text-primary"></i>Cố vấn học tập: <strong>@Model.CoVan.HoTen</strong>
+                    @if (!string.IsNullOrEmpty(Model.CoVan.Email))
+                    {
+                        <a href="mailto:@Model.CoVan.Email" class="ms-1">@Model.CoVan.Email</a>
+                    }
+                </div>
+            }
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="@Url.Action("KetQua")" class="btn btn-primary"><i class="fa-solid fa-file-lines"></i> Kết quả học tập</a>
+            <a href="@Url.Action("LichHoc")" class="btn btn-outline-primary"><i class="fa-solid fa-calendar-week"></i> Lịch học</a>
+            <a href="@Url.Action("PhucKhao")" class="btn btn-outline-primary">
+                <i class="fa-solid fa-rotate"></i> Phúc khảo
+                @if (soPhucKhao > 0)
+                {
+                    <span class="badge bg-warning text-dark ms-1">@soPhucKhao</span>
+                }
+            </a>
+        </div>
+    </div>
+
+    @Html.Partial("_TomTatHocTap", Model)
+
+    <div class="card border-0 shadow-sm rounded-3 mt-4">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <span class="fw-bold"><i class="fa-solid fa-calendar-day me-2 text-primary"></i>Lớp học phần @ViewBag.HocKi @ViewBag.NamHoc</span>
+            <a href="@Url.Action("LichHoc")" class="small">Xem lịch theo tuần</a>
+        </div>
+        <div class="card-body p-0">
+            @if (dsLop.Count == 0)
+            {
+                <div class="p-3 text-muted">Bạn chưa có lớp học phần nào trong học kỳ này.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr><th>Thứ</th><th>Buổi</th><th>Môn học</th><th>Giảng viên</th><th>Lớp học phần</th><th>Bảng điểm</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var l in dsLop)
+                            {
+                                <tr class="@(l.Thu == thuHomNay ? "table-primary" : "")">
+                                    <td>@l.Thu @(l.Thu == thuHomNay ? "(hôm nay)" : "")</td>
+                                    <td>@l.Buoi</td>
+                                    <td class="fw-bold">@(l.Monhoc != null ? l.Monhoc.TenMH : l.MaMH)</td>
+                                    <td>@(l.GiangVien != null ? l.GiangVien.HoTen : "Chưa phân công")</td>
+                                    <td class="small text-muted">@l.MaLHP</td>
+                                    <td>
+                                        @if (BangDiemHelper.DaCongBo(l))
+                                        {
+                                            <span class="badge bg-success">Đã công bố</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-light text-dark border">Chưa công bố</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

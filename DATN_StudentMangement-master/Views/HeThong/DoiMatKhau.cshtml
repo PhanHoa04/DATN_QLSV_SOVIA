@@ -1,10 +1,20 @@
 ﻿@{
     ViewBag.Title = "Đổi mật khẩu";
     Layout = "~/Views/Shared/_Layout.cshtml";
+    bool batBuoc = Session[HangSo.SessionKey.PhaiDoiMatKhau] as bool? == true;
+    var trangChu = PhanQuyenHelper.TrangChu(Session[HangSo.SessionKey.Quyen] as string);
 }
 
 <div class="card-custom mx-auto mt-4" style="max-width: 500px;">
     <h4 class="text-center mb-4 text-uppercase text-primary">Thay đổi mật khẩu</h4>
+
+    @if (batBuoc)
+    {
+        <div class="alert alert-warning">
+            <i class="fa-solid fa-shield-halved me-2"></i>Tài khoản đang dùng mật khẩu được cấp (lần đăng nhập đầu hoặc vừa được đặt lại).
+            Vui lòng đặt mật khẩu mới để tiếp tục sử dụng hệ thống.
+        </div>
+    }
 
     @if (ViewBag.ErrorMessage != null)
     {
@@ -36,7 +46,14 @@
             <button type="submit" class="btn btn-primary shadow-sm">
                 <i class="fa-solid fa-key me-2"></i>Cập nhật mật khẩu
             </button>
-            <a href="@Url.Action("Index", "LopHP")" class="btn btn-light border">Hủy thao tác</a>
+            @if (batBuoc)
+            {
+                <a href="@Url.Action("DangXuat", "HeThong")" class="btn btn-light border">Đăng xuất</a>
+            }
+            else
+            {
+                <a href="@Url.Action(trangChu.Action, trangChu.Controller)" class="btn btn-light border">Hủy thao tác</a>
+            }
         </div>
     }
 </div>

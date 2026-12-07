@@ -31,5 +31,10 @@ namespace DATN_StudentMangement.Models
         public virtual DbSet<Monhoc> Monhocs { get; set; }
         public virtual DbSet<Sinhvien> Sinhviens { get; set; }
         public virtual DbSet<TaiKhoan> TaiKhoans { get; set; }
+        public virtual DbSet<Khoa> Khoas { get; set; }
+        public virtual DbSet<LopHanhChinh> LopHanhChinhs { get; set; }
+        public virtual DbSet<PhucKhao> PhucKhaos { get; set; }
+        public virtual DbSet<LichSuSuaDiem> LichSuSuaDiems { get; set; }
+        public virtual DbSet<NhatKyHeThong> NhatKyHeThongs { get; set; }
     }
 }

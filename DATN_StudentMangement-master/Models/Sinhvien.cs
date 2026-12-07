@@ -30,8 +30,12 @@ namespace DATN_StudentMangement.Models
         public string NganhHoc { get; set; }
         public string TrangThaiHocTap { get; set; }
         public string AnhDaiDien { get; set; }
+        public string MaLop { get; set; }
+        public Nullable<int> MaTK { get; set; }
     
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<ChiTietLopHP> ChiTietLopHPs { get; set; }
+        public virtual LopHanhChinh LopHanhChinh { get; set; }
+        public virtual TaiKhoan TaiKhoan { get; set; }
     }
 }

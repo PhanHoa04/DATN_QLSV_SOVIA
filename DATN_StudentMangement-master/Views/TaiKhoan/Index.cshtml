@@ -1,0 +1,235 @@
+@model List<DATN_StudentMangement.Models.TaiKhoanDong>
+@{
+    ViewBag.Title = "Quản lý tài khoản";
+    var thongKe = ViewBag.ThongKe as Dictionary<string, int> ?? new Dictionary<string, int>();
+    var quyenTao = ViewBag.QuyenTaoTrucTiep as string[] ?? new string[0];
+    string quyenLoc = ViewBag.Quyen as string ?? "CanBo";
+    string trangThaiLoc = ViewBag.TrangThai as string ?? "";
+    int soSVChuaCoTK = ViewBag.SoSinhVienChuaCoTaiKhoan ?? 0;
+    var cacQuyen = new[] { HangSo.Quyen.Admin, HangSo.Quyen.PhongDaoTao, HangSo.Quyen.GiangVien, HangSo.Quyen.SinhVien, HangSo.Quyen.LanhDao };
+    var cacTab = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("CanBo", "Cán bộ") };
+    foreach (var q in cacQuyen) { cacTab.Add(new KeyValuePair<string, string>(q, PhanQuyenHelper.TenQuyen(q))); }
+    cacTab.Add(new KeyValuePair<string, string>("TatCa", "Tất cả"));
+}
+
+<div class="card-custom">
+    @Html.Partial("_ThongBao")
+
+    @if (TempData["MatKhauTam"] != null)
+    {
+        <div class="alert alert-warning alert-dismissible fade show" role="alert">
+            <i class="fa-solid fa-key me-2"></i>
+            Mật khẩu tạm của <strong>@TempData["MatKhauTamCua"]</strong>:
+            <code class="fs-5 mx-1" id="matKhauTam">@TempData["MatKhauTam"]</code>
+            <button type="button" class="btn btn-sm btn-outline-dark ms-1" onclick="saoChepMatKhau()"><i class="fa-regular fa-copy"></i> Sao chép</button>
+            <div class="small mt-1">Mật khẩu chỉ hiển thị một lần. Hãy gửi cho người dùng; họ phải đổi mật khẩu ở lần đăng nhập tới.</div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <h4 class="m-0 text-uppercase text-primary"><i class="fa-solid fa-users-gear me-2"></i>Tài khoản &amp; phân quyền</h4>
+        <div class="d-flex gap-2">
+            @if (soSVChuaCoTK > 0)
+            {
+                using (Html.BeginForm("TaoTaiKhoanSinhVien", "TaiKhoan", FormMethod.Post, new { @class = "d-inline" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-primary"
+                            onclick="return confirm('Tạo tài khoản cho @soSVChuaCoTK sinh viên chưa có?\nTên đăng nhập và mật khẩu ban đầu đều là mã sinh viên; sinh viên phải đổi mật khẩu khi đăng nhập lần đầu.');">
+                        <i class="fa-solid fa-user-graduate"></i> Tạo tài khoản cho @soSVChuaCoTK sinh viên
+                    </button>
+                }
+            }
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalThem">
+                <i class="fa-solid fa-user-plus"></i> Tạo tài khoản
+            </button>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        @foreach (var q in cacQuyen)
+        {
+            <div class="col-6 col-md">
+                <div class="card border-0 shadow-sm rounded-3 h-100">
+                    <div class="card-body p-3 text-center">
+                        <div class="text-muted small fw-bold mb-1">@PhanQuyenHelper.TenQuyen(q)</div>
+                        <h4 class="mb-0">@(thongKe.ContainsKey(q) ? thongKe[q] : 0)</h4>
+                    </div>
+                </div>
+            </div>
+        }
+        <div class="col-6 col-md">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-body p-3 text-center">
+                    <div class="text-muted small fw-bold mb-1">Đang bị khóa</div>
+                    <h4 class="mb-0 text-danger">@ViewBag.SoTaiKhoanKhoa</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <ul class="nav nav-pills mb-3 flex-wrap">
+        @foreach (var tab in cacTab)
+        {
+            <li class="nav-item">
+                <a class="nav-link @(quyenLoc == tab.Key ? "active" : "")"
+                   href="@Url.Action("Index", new { quyen = tab.Key, trangThai = trangThaiLoc, tuKhoa = ViewBag.TuKhoa })">@tab.Value</a>
+            </li>
+        }
+    </ul>
+
+    <form method="get" action="@Url.Action("Index")" class="row g-2 mb-4 bg-light p-3 rounded mx-0">
+        <input type="hidden" name="quyen" value="@quyenLoc" />
+        <div class="col-md-3">
+            <select name="trangThai" class="form-select" onchange="this.form.submit()">
+                <option value="">-- Mọi trạng thái --</option>
+                <option value="hoatdong" @(trangThaiLoc == "hoatdong" ? "selected" : "")>Đang hoạt động</option>
+                <option value="khoa" @(trangThaiLoc == "khoa" ? "selected" : "")>Đã khóa</option>
+            </select>
+        </div>
+        <div class="col-md-5">
+            <input type="text" name="tuKhoa" class="form-control" value="@ViewBag.TuKhoa" placeholder="Tìm theo tên đăng nhập hoặc họ tên" />
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100"><i class="fa-solid fa-magnifying-glass"></i> Lọc</button>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle" id="bangTaiKhoan" style="width:100%">
+            <thead class="table-light text-center">
+                <tr>
+                    <th>Tên đăng nhập</th>
+                    <th>Họ tên</th>
+                    <th>Quyền</th>
+                    <th>Gắn với hồ sơ</th>
+                    <th>Trạng thái</th>
+                    <th>Đăng nhập gần nhất</th>
+                    <th style="width:170px">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var tk in Model)
+                {
+                    <tr>
+                        <td class="fw-bold">@tk.TenDangNhap</td>
+                        <td>@tk.HoTen</td>
+                        <td class="text-center"><span class="badge @PhanQuyenHelper.MauQuyen(tk.Quyen)">@PhanQuyenHelper.TenQuyen(tk.Quyen)</span></td>
+                        <td class="text-center">@(string.IsNullOrEmpty(tk.GanVoi) ? "—" : tk.GanVoi)</td>
+                        <td class="text-center">
+                            @if (tk.HoatDong)
+                            {
+                                <span class="badge bg-success">Hoạt động</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger">Đã khóa</span>
+                            }
+                            @if (tk.PhaiDoiMatKhau)
+                            {
+                                <span class="badge bg-warning text-dark" title="Phải đổi mật khẩu ở lần đăng nhập tới">Chờ đổi MK</span>
+                            }
+                        </td>
+                        <td class="text-center" data-order="@(tk.LanDangNhapCuoi.HasValue ? tk.LanDangNhapCuoi.Value.ToString("yyyyMMddHHmmss") : "0")">
+                            @(tk.LanDangNhapCuoi.HasValue ? tk.LanDangNhapCuoi.Value.ToString("dd/MM/yyyy HH:mm") : "Chưa đăng nhập")
+                        </td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-sm @(tk.HoatDong ? "btn-outline-danger" : "btn-outline-success") btn-xoa"
+                                    data-form="#formKhoaMo" data-field="id" data-id="@tk.Id"
+                                    data-confirm="@(tk.HoatDong ? "Khóa tài khoản " + tk.TenDangNhap + "? Người dùng sẽ không đăng nhập được." : "Mở khóa tài khoản " + tk.TenDangNhap + "?")"
+                                    title="@(tk.HoatDong ? "Khóa tài khoản" : "Mở khóa")">
+                                <i class="fa-solid @(tk.HoatDong ? "fa-lock" : "fa-lock-open")"></i>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-warning btn-xoa"
+                                    data-form="#formDatLai" data-field="id" data-id="@tk.Id"
+                                    data-confirm="Đặt lại mật khẩu cho @tk.TenDangNhap? Hệ thống sẽ sinh một mật khẩu tạm."
+                                    title="Đặt lại mật khẩu">
+                                <i class="fa-solid fa-key"></i>
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@using (Html.BeginForm("KhoaMo", "TaiKhoan", FormMethod.Post, new { id = "formKhoaMo" }))
+{
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" />
+    <input type="hidden" name="quyen" value="@quyenLoc" />
+}
+@using (Html.BeginForm("DatLaiMatKhau", "TaiKhoan", FormMethod.Post, new { id = "formDatLai" }))
+{
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" />
+    <input type="hidden" name="quyen" value="@quyenLoc" />
+}
+
+<div class="modal fade" id="modalThem" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            @using (Html.BeginForm("Them", "TaiKhoan", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title">Tạo tài khoản cán bộ</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info small py-2">
+                        Tài khoản giảng viên được tạo cùng hồ sơ giảng viên; tài khoản sinh viên dùng nút "Tạo tài khoản cho sinh viên".
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Tên đăng nhập <span class="text-danger">*</span></label>
+                        <input type="text" name="TenDangNhap" class="form-control" required maxlength="50" pattern="[A-Za-z0-9_.\-]{3,50}"
+                               title="3–50 ký tự: chữ không dấu, số, dấu . _ -" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Họ tên <span class="text-danger">*</span></label>
+                        <input type="text" name="HoTen" class="form-control" required maxlength="100" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Quyền <span class="text-danger">*</span></label>
+                        <select name="Quyen" class="form-select" required>
+                            @foreach (var q in quyenTao)
+                            {
+                                <option value="@q" @(q == HangSo.Quyen.PhongDaoTao ? "selected" : "")>@PhanQuyenHelper.TenQuyen(q)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Mật khẩu ban đầu <span class="text-danger">*</span></label>
+                        <input type="password" name="MatKhau" class="form-control" required minlength="@HangSo.DoDaiMatKhauToiThieu" maxlength="100" autocomplete="new-password" />
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="PhaiDoiMatKhau" value="true" id="chkDoiMK" checked />
+                        <input type="hidden" name="PhaiDoiMatKhau" value="false" />
+                        <label class="form-check-label" for="chkDoiMK">Bắt buộc đổi mật khẩu ở lần đăng nhập đầu</label>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Tạo tài khoản</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        $(function () {
+            $('#bangTaiKhoan').DataTable({ pageLength: 25, order: [[2, 'asc'], [0, 'asc']] });
+        });
+
+        function saoChepMatKhau() {
+            var text = $('#matKhauTam').text();
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(text);
+            }
+        }
+    </script>
+}

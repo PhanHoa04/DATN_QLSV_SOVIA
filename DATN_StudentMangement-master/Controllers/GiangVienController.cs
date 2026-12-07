@@ -9,7 +9,7 @@ using DATN_StudentMangement.Models;
 
 namespace DATN_StudentMangement.Controllers
 {
-    [YeuCauQuyen(HangSo.Quyen.Admin)]
+    [YeuCauQuyen(HangSo.Quyen.PhongDaoTao)]
     public class GiangVienController : BaseController
     {
         public ActionResult Index(string hocHam, string hocVi)
@@ -19,6 +19,7 @@ namespace DATN_StudentMangement.Controllers
 
             // Mã GV dự kiến cho form thêm (mã thật được sinh lại ở server khi lưu).
             ViewBag.NextMaGV = SinhMaHelper.MaGVKeTiep(db);
+            ViewBag.DSKhoa = db.Khoas.OrderBy(k => k.TenKhoa).ToList();
 
             var query = db.GiangViens.AsQueryable();
             if (!string.IsNullOrEmpty(hocHam)) query = query.Where(g => g.HocHam == hocHam);
@@ -48,7 +49,20 @@ namespace DATN_StudentMangement.Controllers
                 return RedirectToAction("Index");
             }
 
+            string maKhoa = string.IsNullOrWhiteSpace(form.MaKhoa) ? null : form.MaKhoa.Trim();
+            if (maKhoa != null && db.Khoas.Find(maKhoa) == null)
+            {
+                BaoLoi("Khoa " + maKhoa + " không tồn tại.");
+                return RedirectToAction("Index");
+            }
+
             bool laSua = form.CheDo == CheDoForm.Sua;
+            if (laSua && !string.IsNullOrEmpty(form.MaGV)
+                && db.Khoas.Any(k => k.MaTruongKhoa == form.MaGV && (maKhoa == null || k.MaKhoa != maKhoa)))
+            {
+                BaoLoi("Giảng viên " + form.MaGV + " đang là Trưởng khoa nên không thể chuyển sang khoa khác. Hãy đổi Trưởng khoa trước.");
+                return RedirectToAction("Index");
+            }
             if (!laSua && string.IsNullOrEmpty(form.MatKhau))
             {
                 BaoLoi("Vui lòng đặt mật khẩu ban đầu (tối thiểu " + HangSo.DoDaiMatKhauToiThieu + " ký tự) cho tài khoản giảng viên.");
@@ -103,7 +117,9 @@ namespace DATN_StudentMangement.Controllers
                         {
                             TenDangNhap = maGV,
                             MatKhau = MatKhauHelper.BamMatKhau(form.MatKhau),
-                            Quyen = HangSo.Quyen.GiangVien
+                            Quyen = HangSo.Quyen.GiangVien,
+                            HoTen = form.HoTen.Trim(),
+                            HoatDong = true
                         };
                         db.TaiKhoans.Add(tk);
                         db.SaveChanges(); // lấy tk.Id
@@ -121,6 +137,8 @@ namespace DATN_StudentMangement.Controllers
                     gv.ChuyenNganh = form.ChuyenNganh;
                     gv.HocHam = form.HocHam;
                     gv.HocVi = form.HocVi;
+                    gv.MaKhoa = maKhoa;
+                    if (laSua && gv.TaiKhoan != null) gv.TaiKhoan.HoTen = gv.HoTen;
                     if (anhMoi != null)
                     {
                         anhCu = gv.AnhDaiDien;
@@ -163,6 +181,11 @@ namespace DATN_StudentMangement.Controllers
             if (gv.LopHPs.Any())
             {
                 BaoLoi("Không thể xóa vì giảng viên đang phụ trách lớp học phần.");
+                return RedirectToAction("Index");
+            }
+            if (db.Khoas.Any(k => k.MaTruongKhoa == gv.MaGV) || db.LopHanhChinhs.Any(l => l.MaGVCoVan == gv.MaGV))
+            {
+                BaoLoi("Không thể xóa vì giảng viên đang là Trưởng khoa hoặc cố vấn học tập. Hãy đổi người phụ trách trước.");
                 return RedirectToAction("Index");
             }
 

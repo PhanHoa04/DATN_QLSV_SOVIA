@@ -1,0 +1,200 @@
+@model DATN_StudentMangement.Models.PhoDiemViewModel
+@{
+    ViewBag.Title = "Phổ điểm & tỷ lệ đạt";
+    ViewData["BoLocAction"] = "PhoDiem";
+    ViewData["BoLocHienLoai"] = false;
+    double tyLeDat = Model.TongLuot == 0 ? 0 : Math.Round(Model.TongDat * 100.0 / Model.TongLuot, 1);
+    string query = Request.Url != null ? Request.Url.Query : "";
+    string noiQuery = string.IsNullOrEmpty(query) ? "?" : query + "&";
+    var monBieuDo = Model.TheoMon.OrderBy(m => m.Ma).Take(20).ToList();
+    var cacBang = new[]
+    {
+        new { Ma = "mon", Ten = "Theo môn học", CotMa = "Mã môn", DuLieu = Model.TheoMon },
+        new { Ma = "gv", Ten = "Theo giảng viên", CotMa = "Mã GV", DuLieu = Model.TheoGiangVien },
+        new { Ma = "lop", Ten = "Theo lớp học phần", CotMa = "Lớp học phần", DuLieu = Model.TheoLop }
+    };
+}
+
+<div class="card-custom">
+    @Html.Partial("_ThongBao")
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="m-0 text-uppercase text-primary"><i class="fa-solid fa-chart-column me-2"></i>Phổ điểm &amp; tỷ lệ đạt</h4>
+    </div>
+
+    @Html.Partial("_BoLoc", Model.BoLoc)
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md">
+            <div class="card border-0 shadow-sm rounded-3 h-100"><div class="card-body p-3 text-center">
+                <div class="text-muted small fw-bold mb-1">Số lượt có kết quả</div><h4 class="mb-0 text-primary">@Model.TongLuot</h4>
+            </div></div>
+        </div>
+        <div class="col-6 col-md">
+            <div class="card border-0 shadow-sm rounded-3 h-100"><div class="card-body p-3 text-center">
+                <div class="text-muted small fw-bold mb-1">Đạt</div><h4 class="mb-0 text-success">@Model.TongDat</h4>
+            </div></div>
+        </div>
+        <div class="col-6 col-md">
+            <div class="card border-0 shadow-sm rounded-3 h-100"><div class="card-body p-3 text-center">
+                <div class="text-muted small fw-bold mb-1">Không đạt</div><h4 class="mb-0 text-danger">@Model.TongKhongDat</h4>
+            </div></div>
+        </div>
+        <div class="col-6 col-md">
+            <div class="card border-0 shadow-sm rounded-3 h-100"><div class="card-body p-3 text-center">
+                <div class="text-muted small fw-bold mb-1">Cấm thi</div><h4 class="mb-0 text-dark">@Model.TongCamThi</h4>
+            </div></div>
+        </div>
+        <div class="col-6 col-md">
+            <div class="card border-0 shadow-sm rounded-3 h-100"><div class="card-body p-3 text-center">
+                <div class="text-muted small fw-bold mb-1">Tỷ lệ đạt</div><h4 class="mb-0 text-info">@tyLeDat%</h4>
+            </div></div>
+        </div>
+    </div>
+
+    @if (Model.TongLuot == 0)
+    {
+        <div class="alert alert-light border">Không có dữ liệu điểm phù hợp với bộ lọc.</div>
+    }
+    else
+    {
+        <div class="row g-4 mb-4">
+            <div class="col-lg-5">
+                <div class="card border-0 shadow-sm rounded-3 h-100">
+                    <div class="card-body">
+                        <h6 class="fw-bold">Phổ điểm chữ</h6>
+                        <div style="height:300px"><canvas id="chartPhoDiem"></canvas></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <div class="card border-0 shadow-sm rounded-3 h-100">
+                    <div class="card-body">
+                        <h6 class="fw-bold">Kết quả theo môn học@(Model.TheoMon.Count > monBieuDo.Count ? " (20 môn đầu)" : "")</h6>
+                        <div style="height:300px"><canvas id="chartTheoMon"></canvas></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <ul class="nav nav-tabs" role="tablist">
+            @for (int i = 0; i < cacBang.Length; i++)
+            {
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link @(i == 0 ? "active" : "")" data-bs-toggle="tab" data-bs-target="#tab-@cacBang[i].Ma" type="button" role="tab">
+                        @cacBang[i].Ten <span class="badge bg-secondary">@cacBang[i].DuLieu.Count</span>
+                    </button>
+                </li>
+            }
+        </ul>
+        <div class="tab-content border border-top-0 rounded-bottom p-3">
+            @for (int i = 0; i < cacBang.Length; i++)
+            {
+                var bang = cacBang[i];
+                <div class="tab-pane fade @(i == 0 ? "show active" : "")" id="tab-@bang.Ma" role="tabpanel">
+                    <div class="text-end mb-2">
+                        <a href="@(Url.Action("XuatThongKe") + noiQuery + "nhom=" + bang.Ma)" class="btn btn-sm btn-success">
+                            <i class="fa-solid fa-file-excel"></i> Xuất Excel
+                        </a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover align-middle small bang-thong-ke" style="width:100%">
+                            <thead class="table-light text-center">
+                                <tr>
+                                    <th>@bang.CotMa</th>
+                                    <th>Tên</th>
+                                    <th>Số lớp</th>
+                                    <th>Số lượt</th>
+                                    <th>Đạt</th>
+                                    <th>Không đạt</th>
+                                    <th>Cấm thi</th>
+                                    <th>Tỷ lệ đạt</th>
+                                    <th>Điểm TB</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var x in bang.DuLieu)
+                                {
+                                    <tr>
+                                        <td class="fw-bold">@x.Ma</td>
+                                        <td>@x.Ten</td>
+                                        <td class="text-center">@x.SoLop</td>
+                                        <td class="text-center">@x.SoLuot</td>
+                                        <td class="text-center text-success">@x.Dat</td>
+                                        <td class="text-center text-danger">@x.KhongDat</td>
+                                        <td class="text-center">@x.CamThi</td>
+                                        <td class="text-center" data-order="@x.TyLeDat.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                                            <div class="progress" style="height:16px" title="@x.TyLeDat%">
+                                                <div class="progress-bar @(x.TyLeDat < 50 ? "bg-danger" : (x.TyLeDat < 80 ? "bg-warning" : "bg-success"))"
+                                                     style="width:@x.TyLeDat.ToString(System.Globalization.CultureInfo.InvariantCulture)%">@x.TyLeDat%</div>
+                                            </div>
+                                        </td>
+                                        <td class="text-center">@DiemHelper.HienThi(x.DiemTrungBinh)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@section scripts {
+    @if (Model.TongLuot > 0)
+    {
+        <script src="@Url.Content("~/Scripts/chartjs/chart.umd.js")"></script>
+        <script>
+            $(function () {
+                $('.bang-thong-ke').DataTable({ pageLength: 25, order: [[7, 'asc']] });
+                $('button[data-bs-toggle="tab"]').on('shown.bs.tab', function () {
+                    $($.fn.dataTable.tables(true)).DataTable().columns.adjust();
+                });
+
+                var nhan = @Html.Raw(Json.Encode(Model.PhoDiem.Keys));
+                var phoDiem = @Html.Raw(Json.Encode(Model.PhoDiem.Values));
+                new Chart(document.getElementById('chartPhoDiem'), {
+                    type: 'bar',
+                    data: {
+                        labels: nhan,
+                        datasets: [{
+                            label: 'Số lượt',
+                            data: phoDiem,
+                            backgroundColor: nhan.map(function (c) { return c === 'F' ? '#dc3545' : (c.charAt(0) === 'D' ? '#fd7e14' : '#0d6efd'); })
+                        }]
+                    },
+                    options: {
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+                    }
+                });
+
+                new Chart(document.getElementById('chartTheoMon'), {
+                    type: 'bar',
+                    data: {
+                        labels: @Html.Raw(Json.Encode(monBieuDo.Select(m => m.Ma))),
+                        datasets: [
+                            { label: 'Đạt', data: @Html.Raw(Json.Encode(monBieuDo.Select(m => m.Dat))), backgroundColor: '#198754' },
+                            { label: 'Không đạt', data: @Html.Raw(Json.Encode(monBieuDo.Select(m => m.KhongDat))), backgroundColor: '#dc3545' },
+                            { label: 'Cấm thi', data: @Html.Raw(Json.Encode(monBieuDo.Select(m => m.CamThi))), backgroundColor: '#212529' }
+                        ]
+                    },
+                    options: {
+                        maintainAspectRatio: false,
+                        plugins: {
+                            tooltip: {
+                                callbacks: {
+                                    title: function (items) { return tenMon[items[0].dataIndex]; }
+                                }
+                            }
+                        },
+                        scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } }
+                    }
+                });
+            });
+            var tenMon = @Html.Raw(Json.Encode(monBieuDo.Select(m => m.Ma + " – " + m.Ten)));
+        </script>
+    }
+}

@@ -1,0 +1,88 @@
+@model List<DATN_StudentMangement.Models.NhatKyHeThong>
+@{
+    ViewBag.Title = "Nhật ký hệ thống";
+    var tuNgay = ViewBag.TuNgay as DateTime?;
+    var denNgay = ViewBag.DenNgay as DateTime?;
+    var dsHanhDong = ViewBag.DSHanhDong as List<string> ?? new List<string>();
+    string hanhDong = ViewBag.HanhDong as string ?? "";
+    int soDongToiDa = ViewBag.SoDongToiDa ?? 1000;
+}
+
+<div class="card-custom">
+    @Html.Partial("_ThongBao")
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="m-0 text-uppercase text-primary"><i class="fa-solid fa-clock-rotate-left me-2"></i>Nhật ký hệ thống</h4>
+        <a href="@Url.Action("SuaDiem")" class="btn btn-outline-primary"><i class="fa-solid fa-pen-ruler"></i> Lịch sử sửa điểm</a>
+    </div>
+
+    <form method="get" action="@Url.Action("Index")" class="row g-2 mb-4 bg-light p-3 rounded mx-0 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label small fw-bold">Từ ngày</label>
+            <input type="date" name="tuNgay" class="form-control" value="@(tuNgay.HasValue ? tuNgay.Value.ToString("yyyy-MM-dd") : "")" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-bold">Đến ngày</label>
+            <input type="date" name="denNgay" class="form-control" value="@(denNgay.HasValue ? denNgay.Value.ToString("yyyy-MM-dd") : "")" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-bold">Tài khoản</label>
+            <input type="text" name="taiKhoan" class="form-control" value="@ViewBag.TaiKhoan" placeholder="Tên đăng nhập" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-bold">Hành động</label>
+            <select name="hanhDong" class="form-select">
+                <option value="">-- Tất cả --</option>
+                @foreach (var hd in dsHanhDong)
+                {
+                    <option value="@hd" @(hd == hanhDong ? "selected" : "")>@hd</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-fill"><i class="fa-solid fa-filter"></i> Lọc</button>
+            <a href="@Url.Action("Index")" class="btn btn-outline-secondary" title="Xóa bộ lọc"><i class="fa-solid fa-xmark"></i></a>
+        </div>
+    </form>
+
+    @if (Model.Count >= soDongToiDa)
+    {
+        <div class="alert alert-info small py-2">Chỉ hiển thị @soDongToiDa dòng mới nhất – hãy thu hẹp bộ lọc để xem dữ liệu cũ hơn.</div>
+    }
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle small" id="bangNhatKy" style="width:100%">
+            <thead class="table-light text-center">
+                <tr>
+                    <th style="width:140px">Thời gian</th>
+                    <th>Tài khoản</th>
+                    <th>Hành động</th>
+                    <th>Đối tượng</th>
+                    <th>Chi tiết</th>
+                    <th>Địa chỉ IP</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var n in Model)
+                {
+                    <tr>
+                        <td class="text-center" data-order="@n.ThoiGian.ToString("yyyyMMddHHmmss")">@n.ThoiGian.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                        <td class="fw-bold">@n.TenDangNhap</td>
+                        <td><span class="badge @(n.HanhDong == NhatKyHelper.HanhDong.DangNhapThatBai ? "bg-danger" : "bg-light text-dark border")">@n.HanhDong</span></td>
+                        <td>@n.DoiTuong</td>
+                        <td>@n.ChiTiet</td>
+                        <td class="text-muted">@n.DiaChiIP</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        $(function () {
+            $('#bangNhatKy').DataTable({ pageLength: 50, order: [[0, 'desc']] });
+        });
+    </script>
+}

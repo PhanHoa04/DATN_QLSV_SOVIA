@@ -18,6 +18,8 @@ namespace DATN_StudentMangement.Models
         public GiangVien()
         {
             this.LopHPs = new HashSet<LopHP>();
+            this.KhoaLamTruongs = new HashSet<Khoa>();
+            this.LopCoVans = new HashSet<LopHanhChinh>();
         }
     
         public string MaGV { get; set; }
@@ -31,9 +33,15 @@ namespace DATN_StudentMangement.Models
         public string ChuyenNganh { get; set; }
         public string AnhDaiDien { get; set; }
         public Nullable<int> MaTK { get; set; }
+        public string MaKhoa { get; set; }
     
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<LopHP> LopHPs { get; set; }
         public virtual TaiKhoan TaiKhoan { get; set; }
+        public virtual Khoa Khoa { get; set; }
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+        public virtual ICollection<Khoa> KhoaLamTruongs { get; set; }
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+        public virtual ICollection<LopHanhChinh> LopCoVans { get; set; }
     }
 }

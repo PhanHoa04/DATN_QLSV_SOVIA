@@ -26,8 +26,10 @@ namespace DATN_StudentMangement.Models
         public Nullable<int> TyLeTX1 { get; set; }
         public Nullable<int> TyLeTX2 { get; set; }
         public Nullable<int> TyLeThi { get; set; }
+        public string MaKhoa { get; set; }
     
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<LopHP> LopHPs { get; set; }
+        public virtual Khoa Khoa { get; set; }
     }
 }

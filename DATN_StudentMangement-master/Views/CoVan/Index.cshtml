@@ -1,0 +1,33 @@
+@model List<DATN_StudentMangement.Models.LopHanhChinhDong>
+@{
+    ViewBag.Title = "Cố vấn học tập";
+}
+
+<div class="card-custom">
+    @Html.Partial("_ThongBao")
+
+    <h4 class="mb-4 text-uppercase text-primary"><i class="fa-solid fa-user-graduate me-2"></i>Các lớp tôi làm cố vấn học tập</h4>
+
+    <div class="row g-3">
+        @foreach (var l in Model)
+        {
+            <div class="col-md-6 col-xl-4">
+                <a href="@Url.Action("Lop", new { id = l.MaLop })" class="text-decoration-none">
+                    <div class="card border-0 shadow-sm rounded-3 h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h5 class="text-primary mb-1">@l.MaLop</h5>
+                                    <div class="text-dark">@l.TenLop</div>
+                                    <div class="text-muted small">@l.TenKhoa</div>
+                                </div>
+                                <span class="badge bg-light text-primary border fs-6">@l.SiSo SV</span>
+                            </div>
+                            <div class="small text-muted mt-2">Khóa @l.KhoaHoc · @l.NganhHoc</div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        }
+    </div>
+</div>
