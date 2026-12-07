@@ -340,6 +340,17 @@ for k in range(e_md, e_c2):
         dat_chu(e, ung[0][2:] if ung[0].startswith('- ') else ung[0])
         nhat_ky.append('sửa đoạn: ' + t[:60])
 
+# các đoạn đổi cả phần đầu (không khớp được theo 40 ký tự): khớp theo tiền tố ngắn, mỗi bên đúng một đoạn
+for tien_to_word, tien_to_md in [('DataTables (v1.13', '**DataTables (v1.13'), ('Thư viện EPPlus:', '**Thư viện EPPlus:**'),
+                                 ('Chương 1:', '**Chương 1:**'), ('Chương 2:', '**Chương 2:**'),
+                                 ('Chương 3:', '**Chương 3:**'), ('Chương 4:', '**Chương 4:**')]:
+    ung_e = [e for e in els[e_md:e_c2] if e.tag == qn('w:p') and e.getparent() is not None and txt(e).strip().startswith(tien_to_word)]
+    ung_m = [s for s in doan_md if s.startswith(tien_to_md)]
+    assert len(ung_e) == 1 and len(ung_m) == 1, (tien_to_word, len(ung_e), len(ung_m))
+    if sach(ung_m[0]) != re.sub(r'\s+', ' ', txt(ung_e[0])).strip():
+        dat_chu(ung_e[0], ung_m[0])
+        nhat_ky.append('sửa đoạn: ' + sach(ung_m[0])[:60])
+
 # đoạn SHA-256 -> PBKDF2
 e_sha = [e for e in els[e_c1:e_c2] if txt(e).startswith('Thuật toán mã hóa SHA-256')][0]
 dat_chu(e_sha, [s for s in doan_md if s.startswith('**Băm mật khẩu bằng PBKDF2:**')][0])

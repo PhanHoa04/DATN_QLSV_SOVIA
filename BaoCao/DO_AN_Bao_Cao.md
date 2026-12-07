@@ -274,19 +274,19 @@ Về phạm vi ứng dụng, đề tài tập trung giải quyết bài toán qu
 
 Ngoài hai phần Mở đầu và Kết luận, báo cáo được chia làm bốn chương như sau:
 
-**Chương 1:** Tổng quan về dự án
+**Chương 1:** Tổng quan về dự án xây dựng ứng dụng web quản lý sinh viên Trường Đại học SOVIA
 
-Giới thiệu tổng quan về dự án XÂY DỰNG ỨNG DỤNG WEB QUẢN LÝ SINH VIÊN TRƯỜNG ĐẠI HỌC SOVIA, bao gồm hiện trạng, giải pháp đề xuất và các công nghệ sử dụng.
+Giới thiệu tổng quan về dự án XÂY DỰNG ỨNG DỤNG WEB QUẢN LÝ SINH VIÊN TRƯỜNG ĐẠI HỌC SOVIA, gồm giới thiệu chung, phác thảo dự án, mô tả bài toán và các công nghệ sử dụng.
 
-**Chương 2:** Phân tích yêu cầu phần mềm
+**Chương 2:** Phân tích yêu cầu website quản lí sinh viên cho Trường Đại học SOVIA
 
 Trình bày các tác nhân tham gia hệ thống, các yêu cầu chức năng và phi chức năng của hệ thống quản lí sinh viên.
 
-**Chương 3:** Thiết kế phần mềm
+**Chương 3:** Thiết kế website quản lí sinh viên cho Trường Đại học SOVIA
 
-Trình bày các hoạt động thiết kế hệ thống bao gồm: thiết kế kiến trúc phần mềm, thiết kế cấu trúc hệ thống, thiết kế giao diện và thiết kế cơ sở dữ liệu.
+Trình bày các hoạt động thiết kế hệ thống bao gồm: thiết kế kiến trúc website, thiết kế cấu trúc website, thiết kế dữ liệu và thiết kế giao diện người sử dụng.
 
-**Chương 4:** Cài đặt và kiểm thử phần mềm
+**Chương 4:** Cài đặt và kiểm thử website quản lí sinh viên cho Trường Đại học SOVIA
 
 Trình bày quá trình xây dựng và kiểm thử các chức năng chính của website quản lí sinh viên.
 
@@ -398,15 +398,15 @@ ASP.NET MVC 5: Đây là khung làm việc (framework) nền tảng được Mic
 
 **Bootstrap 5:** Khung giao diện (UI framework) hàng đầu hiện nay, cung cấp sẵn một hệ thống bố cục lưới (Grid System) vô cùng linh hoạt. Bootstrap được ứng dụng xuyên suốt trong đồ án để xây dựng giao diện tổng quan (Layout) mang phong cách Dashboard, với Sidebar điều hướng khoa học. Việc sử dụng các thành phần (components) dựng sẵn như bảng biểu (Tables), hộp thoại nổi (Modals) hiển thị form thêm/sửa, và các cảnh báo (Alerts) giúp hệ thống sở hữu thiết kế hiện đại, nhất quán và có khả năng tương thích hiển thị (Responsive) trên nhiều kích thước thiết bị khác nhau.
 
-**JavaScript và jQuery (Kỹ thuật AJAX):** JavaScript và thư viện jQuery được sử dụng để xử lý các sự kiện tương tác ngay tại phía máy khách (client-side). Đặc biệt, kỹ thuật **AJAX (Asynchronous JavaScript and XML)** được áp dụng triệt để nhằm mang lại trải nghiệm không gián đoạn. Các tác vụ như gửi yêu cầu tự động tạo mã định danh (Mã SV, Mã Lớp HP) hay tải nhanh ảnh đại diện (Image Preview) được thực thi ngầm ở chế độ nền và trả về kết quả tức thời mà không yêu cầu người dùng phải tải lại toàn bộ trang web.
+**JavaScript và jQuery (Kỹ thuật AJAX):** JavaScript và thư viện jQuery được sử dụng để xử lý các sự kiện tương tác ngay tại phía máy khách (client-side). Đặc biệt, kỹ thuật **AJAX (Asynchronous JavaScript and XML)** được áp dụng triệt để nhằm mang lại trải nghiệm không gián đoạn. AJAX được dùng để lấy mã sinh viên, mã lớp học phần dự kiến ngay khi người dùng chọn khóa hoặc học kỳ, không phải tải lại trang. Ảnh đại diện được xem trước ngay trên trình duyệt trước khi gửi lên máy chủ.
 
-**DataTables (v1.13.6):** Một tiện ích mở rộng (plug-in) mạnh mẽ của jQuery, hỗ trợ xử lý và hiển thị các bảng dữ liệu có quy mô lớn. DataTables tự động cung cấp các tính năng ưu việt như: phân trang dữ liệu (Pagination), thanh tìm kiếm nhanh (Live Search) và sắp xếp cột (Sorting). Nhờ đó, thao tác tra cứu danh sách hàng ngàn sinh viên hay môn học trở nên vô cùng nhanh chóng và thuận tiện.
+**DataTables (v1.13.5):** Một tiện ích mở rộng (plug-in) mạnh mẽ của jQuery, hỗ trợ xử lý và hiển thị các bảng dữ liệu có quy mô lớn. DataTables tự động cung cấp các tính năng ưu việt như: phân trang dữ liệu (Pagination), thanh tìm kiếm nhanh (Live Search) và sắp xếp cột (Sorting). Nhờ đó, việc tra cứu danh sách hàng nghìn sinh viên hay môn học nhanh hơn. Ngoài ra, thư viện Chart.js được dùng để vẽ biểu đồ ở trang Tổng quan, Phổ điểm và Chi tiết bảng điểm.
 
 **Font Awesome 6:** Cung cấp bộ sưu tập biểu tượng (vector icons) phong phú, được nhúng trực tiếp vào các thanh điều hướng (Navbar) và các nút bấm thao tác (Thêm, Sửa, Xóa, Nhập/Xuất), góp phần tăng tính thẩm mỹ và định hướng thị giác hiệu quả cho người quản trị.
 
 ### 1.2.4. Các thư viện tiện ích và bảo mật nâng cao
 
-**Thư viện EPPlus:** Là công cụ mã nguồn mở tối ưu dành riêng cho việc thao tác với các tệp tin bảng tính Excel (.xlsx) trong môi trường .NET. EPPlus được tích hợp để giải quyết triệt để bài toán nhập liệu số lượng lớn. Cụ thể, thư viện hỗ trợ luồng nghiệp vụ xuất (Export) dữ liệu báo cáo danh sách và điểm số ra tệp Excel, đồng thời đọc và phân tích dữ liệu để nhập (Import) hàng loạt hồ sơ sinh viên, danh mục môn học hoặc điểm của một lớp học phần từ tệp Excel vào cơ sở dữ liệu một cách chính xác.
+**Thư viện EPPlus:** Là thư viện đọc, ghi tệp Excel (.xlsx) trong môi trường .NET. Đồ án dùng EPPlus 8, bản miễn phí cho mục đích phi thương mại. EPPlus giúp nhập và xuất dữ liệu số lượng lớn. Cụ thể, thư viện hỗ trợ luồng nghiệp vụ xuất (Export) dữ liệu báo cáo danh sách và điểm số ra tệp Excel, đồng thời đọc và phân tích dữ liệu để nhập (Import) hàng loạt hồ sơ sinh viên, danh mục môn học hoặc điểm của một lớp học phần từ tệp Excel vào cơ sở dữ liệu một cách chính xác.
 
 **Băm mật khẩu bằng PBKDF2:** Mật khẩu không được lưu dạng rõ mà được băm bằng thuật toán PBKDF2 với hàm HMAC-SHA256, 100.000 vòng lặp và một chuỗi salt ngẫu nhiên 16 byte riêng cho mỗi tài khoản. Nhờ có salt, hai tài khoản đặt cùng mật khẩu vẫn có chuỗi băm khác nhau. Số vòng lặp lớn làm việc thử mật khẩu hàng loạt chậm đi rất nhiều nếu chẳng may cơ sở dữ liệu bị lộ. Riêng mật khẩu ban đầu của tài khoản sinh viên được băm với ít vòng lặp hơn để việc nhập danh sách sinh viên không bị chậm, vì mật khẩu này phải đổi ngay ở lần đăng nhập đầu tiên. Các tài khoản cũ còn lưu mật khẩu băm bằng SHA-256 vẫn đăng nhập được, và ngay sau khi đăng nhập thành công thì mật khẩu được băm lại theo PBKDF2. Ngoài ra, tài khoản nhập sai mật khẩu 5 lần liên tiếp sẽ bị tạm khóa 5 phút.
 
@@ -430,7 +430,7 @@ Tất cả tác nhân đều là Người dùng của hệ thống nên đều �
 | Sinh viên | Tài khoản có quyền Sinh viên, gắn với hồ sơ sinh viên | Xem trang cá nhân, lịch học, kết quả học tập; gửi đơn phúc khảo. |
 | Lãnh đạo trường | Tài khoản có quyền Lãnh đạo | Chỉ xem: tổng quan, bảng điểm, báo cáo, lớp hành chính. |
 
-Việc quản lý điểm cần nhiều tác nhân cùng tham gia. Đầu học kỳ, Phòng Đào tạo mở lớp học phần, Trưởng khoa phân công giảng viên dạy, sau đó Phòng Đào tạo xếp sinh viên vào lớp. Cuối học kỳ giảng viên nhập điểm rồi gửi Trưởng khoa duyệt, bảng điểm đã duyệt thì Phòng Đào tạo công bố. Sinh viên xem điểm và nếu thấy chưa đúng thì gửi đơn phúc khảo để giảng viên chấm lại. Từ kết quả đã công bố, cố vấn học tập theo dõi những sinh viên nợ môn hoặc bị cảnh báo học vụ trong lớp mình.
+Việc quản lý điểm cần nhiều tác nhân cùng tham gia. Đầu học kỳ, Phòng Đào tạo mở lớp học phần và có thể chọn sẵn giảng viên, Trưởng khoa phân công hoặc đổi giảng viên dạy các lớp của khoa, sau đó Phòng Đào tạo xếp sinh viên vào lớp. Cuối học kỳ giảng viên nhập điểm rồi gửi Trưởng khoa duyệt, bảng điểm đã duyệt thì Phòng Đào tạo công bố. Sinh viên xem điểm và nếu thấy chưa đúng thì gửi đơn phúc khảo để giảng viên chấm lại. Từ kết quả đã công bố, cố vấn học tập theo dõi những sinh viên nợ môn hoặc bị cảnh báo học vụ trong lớp mình.
 
 ### 2.1.1. Quản trị hệ thống
 
@@ -455,7 +455,7 @@ Hệ thống cung cấp cho Cán bộ Phòng Đào tạo các chức năng sau:
 - Quản lí lớp hành chính: thêm, sửa, xóa lớp; phân công cố vấn học tập; xếp lớp tự động cho sinh viên chưa có lớp theo khóa và ngành.
 - Quản lí giảng viên, mỗi giảng viên có kèm một tài khoản đăng nhập.
 - Quản lí môn học, gồm khoa quản lý môn và tỷ lệ điểm TX1, TX2, Thi của môn.
-- Quản lí lớp học phần: mở lớp theo năm học, học kỳ, xếp lịch học, sĩ số; thêm, xóa sinh viên trong lớp.
+- Quản lí lớp học phần: mở lớp theo năm học, học kỳ, xếp lịch học, sĩ số, có thể chọn sẵn giảng viên hoặc để Trưởng khoa phân công; thêm, xóa sinh viên trong lớp.
 - Công bố bảng điểm đã được Trưởng khoa duyệt; trả lại hoặc mở lại bảng điểm khi cần sửa.
 - Tiếp nhận đơn phúc khảo: chuyển cho giảng viên chấm lại hoặc từ chối kèm lý do.
 - Xem tổng quan, báo cáo sinh viên không đạt, bị cấm thi, phổ điểm và tỷ lệ đạt, lịch sử sửa điểm.
@@ -474,7 +474,7 @@ Việc sử dụng các phương pháp thủ công trong quản lý điểm dễ
 - Chấm lại bài thi phúc khảo của lớp mình dạy.
 - Xem báo cáo sinh viên không đạt, bị cấm thi và phổ điểm của các lớp mình dạy.
 
-Giảng viên chỉ thao tác trên lớp học phần mình phụ trách, không thay đổi được danh mục sinh viên, môn học hay lớp học phần, và chỉ sửa được điểm khi bảng điểm còn “Đang nhập”. Mọi lần sửa điểm đều được ghi lịch sử.
+Giảng viên chỉ thao tác trên lớp học phần mình phụ trách, không thay đổi được danh mục sinh viên, môn học hay lớp học phần, và chỉ sửa được điểm khi bảng điểm còn “Đang nhập”, trừ khi chấm lại bài phúc khảo. Mọi lần sửa điểm đều được ghi lịch sử.
 
 ### 2.1.4. Trưởng khoa
 
@@ -550,7 +550,7 @@ Bảng 2.2 liệt kê các use case chính; mỗi use case được đặc tả 
 | Tổng quan khoa | Trưởng khoa | Số giảng viên, lớp học phần, lớp chưa phân công, bảng điểm theo trạng thái và bảng điểm chờ duyệt của khoa. |
 | Phổ điểm và tỷ lệ đạt | Cán bộ Phòng Đào tạo, Lãnh đạo trường, Giảng viên | Phổ điểm, tỷ lệ đạt theo môn học, giảng viên, lớp học phần; xuất Excel. |
 | Cổng sinh viên, lịch học | Sinh viên | Trang cá nhân, các lớp trong học kỳ, lịch học theo học kỳ. |
-| Đổi mật khẩu, đăng xuất | Người dùng (mọi tác nhân) | Đổi mật khẩu (bắt buộc với tài khoản mới cấp hoặc vừa được đặt lại mật khẩu); kết thúc phiên làm việc. |
+| Đổi mật khẩu, đăng xuất | Người dùng (mọi tác nhân) | Đổi mật khẩu (bắt buộc với tài khoản sinh viên mới cấp, tài khoản vừa được đặt lại mật khẩu, và tài khoản cán bộ khi Quản trị hệ thống chọn bắt buộc đổi mật khẩu); kết thúc phiên làm việc. |
 
 ### 2.2.2. Đặc tả chi tiết các chức năng
 
@@ -646,7 +646,7 @@ Bảng 2.2 liệt kê các use case chính; mỗi use case được đặc tả 
   <tr>
     <td>6a</td>
     <td colspan="2">Hệ thống</td>
-    <td colspan="4">Nếu tài khoản phải đổi mật khẩu (mới được cấp hoặc vừa được đặt lại mật khẩu), chuyển tới trang Đổi mật khẩu; người dùng phải đổi xong mới dùng được các chức năng khác.</td>
+    <td colspan="4">Nếu tài khoản phải đổi mật khẩu (tài khoản sinh viên mới cấp, tài khoản vừa được đặt lại mật khẩu, và tài khoản cán bộ khi Quản trị hệ thống chọn bắt buộc đổi mật khẩu), chuyển tới trang Đổi mật khẩu; người dùng phải đổi xong mới dùng được các chức năng khác.</td>
   </tr>
   <tr>
     <td>Hậu điều kiện</td>
@@ -1126,7 +1126,7 @@ Bảng 2.2 liệt kê các use case chính; mỗi use case được đặc tả 
   <tr>
     <td>10a</td>
     <td colspan="2">Hệ thống</td>
-    <td colspan="4">Nếu lớp đã có sinh viên và điểm, từ chối xóa.</td>
+    <td colspan="4">Nếu lớp đã có sinh viên (dù chưa có điểm), từ chối xóa.</td>
   </tr>
   <tr>
     <td>Hậu điều kiện</td>
@@ -1391,7 +1391,7 @@ Bảng 2.2 liệt kê các use case chính; mỗi use case được đặc tả 
   </tr>
   <tr>
     <td>Mô tả</td>
-    <td colspan="7">UC này mô tả quy trình bảng điểm của một lớp học phần: giảng viên gửi duyệt, Trưởng khoa của khoa quản lý môn duyệt hoặc trả lại, Phòng Đào tạo công bố hoặc mở lại. Bảng điểm lần lượt đi qua các trạng thái Đang nhập, Chờ duyệt, Đã duyệt và Đã công bố.</td>
+    <td colspan="7">UC này mô tả quy trình bảng điểm của một lớp học phần: giảng viên gửi duyệt, Trưởng khoa của khoa quản lý môn duyệt hoặc trả lại, Phòng Đào tạo công bố, trả lại bảng điểm đã duyệt hoặc mở lại bảng điểm đã công bố. Bảng điểm lần lượt đi qua các trạng thái Đang nhập, Chờ duyệt, Đã duyệt và Đã công bố.</td>
   </tr>
   <tr>
     <td>Sự kiện kích hoạt<br>chức năng</td>
@@ -1576,12 +1576,12 @@ Bảng 2.2 liệt kê các use case chính; mỗi use case được đặc tả 
   <tr>
     <td>4b</td>
     <td colspan="2">Hệ thống</td>
-    <td colspan="4">Nếu sinh viên không học lớp, đã hết hạn phúc khảo, bị cấm thi hoặc đã có đơn còn hiệu lực, từ chối và nêu lý do.</td>
+    <td colspan="4">Nếu sinh viên không học lớp, đã hết hạn phúc khảo, bị cấm thi hoặc đã có đơn chưa bị từ chối cho học phần này, từ chối và nêu lý do.</td>
   </tr>
   <tr>
     <td>5a</td>
     <td colspan="2">Cán bộ Phòng Đào tạo</td>
-    <td colspan="4">Chọn “Từ chối” và nhập lý do (5–450 ký tự); đơn chuyển “Từ chối”, sinh viên đọc được lý do và có thể gửi đơn mới.</td>
+    <td colspan="4">Chọn “Từ chối” và nhập lý do (5–450 ký tự); đơn chuyển “Từ chối”, sinh viên đọc được lý do và có thể gửi đơn mới. Cán bộ cũng từ chối được đơn đã chuyển cho giảng viên nếu giảng viên chưa chấm.</td>
   </tr>
   <tr>
     <td>6a</td>
@@ -1716,7 +1716,7 @@ Bảng 2.2 liệt kê các use case chính; mỗi use case được đặc tả 
   </tr>
   <tr>
     <td>Mô tả</td>
-    <td colspan="7">UC này cho phép người dùng xem và xuất danh sách sinh viên không đạt hoặc bị cấm thi theo các tiêu chí lọc, trên các bảng điểm đã công bố.</td>
+    <td colspan="7">UC này cho phép người dùng xem và xuất danh sách sinh viên không đạt hoặc bị cấm thi theo các tiêu chí lọc. Mặc định chỉ tính các bảng điểm đã công bố, người dùng có thể chọn tính mọi trạng thái.</td>
   </tr>
   <tr>
     <td>Sự kiện kích hoạt<br>chức năng</td>
@@ -1735,7 +1735,7 @@ Bảng 2.2 liệt kê các use case chính; mỗi use case được đặc tả 
   <tr>
     <td>1</td>
     <td colspan="2">Người dùng</td>
-    <td colspan="4">Chọn menu SV không đạt / cấm thi; chọn bộ lọc: năm học, học kỳ, khoa, môn học, lớp học phần, lớp hành chính, loại (không đạt, cấm thi hoặc cả hai).</td>
+    <td colspan="4">Chọn menu SV không đạt / cấm thi; chọn bộ lọc: năm học, học kỳ, khoa, môn học, lớp học phần, lớp hành chính, loại (không đạt, cấm thi hoặc cả hai), phạm vi bảng điểm (đã công bố hoặc mọi trạng thái).</td>
   </tr>
   <tr>
     <td>2</td>
@@ -1781,15 +1781,15 @@ Bảng 2.2 liệt kê các use case chính; mỗi use case được đặc tả 
 ### 2.3.2. Yêu cầu về hiệu năng và vận hành
 
 - Thời gian phản hồi của hệ thống đối với các thao tác truy xuất dữ liệu thông thường phải nhanh chóng, không gây độ trễ lớn.
-- Tối ưu hóa các tác vụ xử lý ngầm như tự động sinh mã định danh hoặc tải trước ảnh đại diện bằng kỹ thuật xử lý không đồng bộ, giúp tiết kiệm thời gian chờ đợi tải lại toàn bộ trang web.
+- Mã sinh viên, mã lớp học phần dự kiến được lấy bằng AJAX mà không tải lại trang; ảnh đại diện được xem trước ngay trên trình duyệt.
 - Hệ thống phải đảm bảo độ ổn định và chính xác khi thực hiện các tác vụ đòi hỏi tài nguyên lớn như trích xuất báo cáo điểm số ra tệp Excel hoặc nhập hàng loạt hàng trăm hồ sơ sinh viên từ tệp Excel vào cơ sở dữ liệu.
 
 ### 2.3.3. Yêu cầu về bảo mật và an toàn dữ liệu
 
-- Mật khẩu của mọi tài khoản được băm bằng PBKDF2 (HMAC-SHA256, salt ngẫu nhiên riêng cho từng tài khoản) trước khi lưu, tuyệt đối không lưu dưới dạng văn bản thuần. Tài khoản mới cấp hoặc vừa được đặt lại mật khẩu phải đổi mật khẩu ở lần đăng nhập đầu tiên.
+- Mật khẩu của mọi tài khoản được băm bằng PBKDF2 (HMAC-SHA256, salt ngẫu nhiên riêng cho từng tài khoản) trước khi lưu, tuyệt đối không lưu dưới dạng văn bản thuần. Tài khoản sinh viên mới cấp và tài khoản vừa được đặt lại mật khẩu phải đổi mật khẩu ở lần đăng nhập đầu tiên. Tài khoản cán bộ do Quản trị hệ thống tạo phải đổi mật khẩu nếu được chọn bắt buộc đổi.
 - Chống dò mật khẩu: sai 5 lần liên tiếp thì tài khoản bị tạm khóa 5 phút; thông báo lỗi không cho biết tài khoản có tồn tại hay không. Sau khi đăng nhập, hệ thống tạo phiên làm việc mới để chống chiếm phiên (session fixation).
 - Phân quyền theo vai trò ở phía server: mọi bộ điều khiển đều có bộ lọc kiểm tra quyền; vai trò Trưởng khoa, Cố vấn học tập được tra lại trong cơ sở dữ liệu ở mỗi thao tác; giảng viên chỉ được xem và sửa điểm các lớp học phần do chính họ phụ trách. Truy cập chưa xác thực được chuyển về trang đăng nhập, truy cập vượt quyền nhận mã lỗi 403.
-- Toàn vẹn điểm số: điểm chỉ sửa được khi bảng điểm còn “Đang nhập”; mọi lần sửa điểm được ghi lịch sử (người sửa, thời gian, giá trị cũ, giá trị mới, lý do); các thao tác quan trọng được ghi nhật ký hệ thống.
+- Toàn vẹn điểm số: điểm chỉ sửa được khi bảng điểm còn “Đang nhập”, trừ khi giảng viên chấm lại bài phúc khảo; mọi lần sửa điểm được ghi lịch sử (người sửa, thời gian, giá trị cũ, giá trị mới, lý do); các thao tác quan trọng được ghi nhật ký hệ thống.
 - Các form thay đổi dữ liệu dùng phương thức POST kèm mã chống giả mạo yêu cầu (AntiForgeryToken). Cơ sở dữ liệu có ràng buộc khóa ngoại chặt chẽ, ngăn chặn việc xóa nhầm các dữ liệu đang có tham chiếu.
 
 ---
@@ -1813,9 +1813,9 @@ Hệ thống được phân rã theo mô hình MVC như sau:
 Mục này trình bày biểu đồ trình tự của các chức năng chính trong hệ thống. Các biểu đồ được vẽ theo mã nguồn hiện tại của website, với các tác nhân sau:
 
 - **Quản trị hệ thống**: quản lý tài khoản, danh mục khoa và xem nhật ký hệ thống.
-- **Cán bộ Phòng Đào tạo**: quản lý sinh viên, giảng viên, môn học, lớp học phần và danh sách sinh viên của từng lớp; công bố hoặc mở lại bảng điểm; tiếp nhận đơn phúc khảo.
+- **Cán bộ Phòng Đào tạo**: quản lý sinh viên, giảng viên, môn học, lớp học phần và danh sách sinh viên của từng lớp; công bố, trả lại hoặc mở lại bảng điểm; tiếp nhận đơn phúc khảo.
 - **Giảng viên**: nhập điểm cho lớp mình dạy, gửi bảng điểm cho Trưởng khoa duyệt và chấm lại bài thi phúc khảo.
-- **Trưởng khoa** và **Cố vấn học tập**: là giảng viên được giao thêm nhiệm vụ chứ không phải một loại tài khoản riêng. Trưởng khoa phân công giảng dạy và duyệt bảng điểm các môn của khoa. Cố vấn học tập theo dõi kết quả học tập của lớp hành chính mình phụ trách.
+- **Trưởng khoa** và **Cố vấn học tập**: là giảng viên được giao thêm nhiệm vụ chứ không phải một loại tài khoản riêng. Trưởng khoa phân công giảng dạy và duyệt bảng điểm các môn của khoa. Phòng Đào tạo cũng có thể chọn giảng viên ngay khi mở lớp. Cố vấn học tập theo dõi kết quả học tập của lớp hành chính mình phụ trách.
 - **Sinh viên**: xem kết quả học tập và gửi đơn phúc khảo.
 - **Lãnh đạo trường**: chỉ xem số liệu tổng hợp, bảng điểm và báo cáo.
 
@@ -1823,7 +1823,7 @@ Mỗi biểu đồ gồm tác nhân, lớp giao diện (UI), lớp điều khi�
 
 ### 3.2.1. Chức năng “Đăng nhập”
 
-Người dùng chọn Đăng nhập, giao diện hiển thị form đăng nhập. Sau khi người dùng nhập tên đăng nhập và mật khẩu, bộ điều khiển tìm tài khoản trong bảng TaiKhoan rồi kiểm tra mật khẩu. Nếu sai mật khẩu hoặc tài khoản đang bị khóa thì hệ thống trả về thông báo lỗi; nhập sai 5 lần liên tiếp thì tài khoản bị tạm khóa 5 phút. Nếu đúng, hệ thống lưu phiên đăng nhập và đưa người dùng tới trang chủ của vai trò tương ứng. Tài khoản mới được cấp hoặc vừa được đặt lại mật khẩu sẽ phải qua trang đổi mật khẩu trước.
+Người dùng chọn Đăng nhập, giao diện hiển thị form đăng nhập. Sau khi người dùng nhập tên đăng nhập và mật khẩu, bộ điều khiển tìm tài khoản trong bảng TaiKhoan rồi kiểm tra mật khẩu. Nếu sai mật khẩu hoặc tài khoản đang bị khóa thì hệ thống trả về thông báo lỗi; nhập sai 5 lần liên tiếp thì tài khoản bị tạm khóa 5 phút. Nếu đúng, hệ thống lưu phiên đăng nhập và đưa người dùng tới trang chủ của vai trò tương ứng. Tài khoản sinh viên mới cấp, tài khoản vừa được đặt lại mật khẩu và tài khoản cán bộ được Quản trị hệ thống chọn bắt buộc đổi mật khẩu sẽ phải qua trang đổi mật khẩu trước.
 
 ![Biểu đồ trình tự – Đăng nhập](BieuDoTrinhTu/anh_rut_gon/01-dang-nhap.png)
 
@@ -2015,7 +2015,7 @@ Tác nhân là Trưởng khoa. Trưởng khoa xem các lớp học phần thuộ
 
 ### 3.2.8. Chức năng “Duyệt và công bố bảng điểm”
 
-Bảng điểm của mỗi lớp lần lượt đi qua bốn trạng thái: Đang nhập, Chờ duyệt, Đã duyệt và Đã công bố. Giảng viên gửi duyệt, Trưởng khoa duyệt hoặc trả lại, Phòng Đào tạo công bố hoặc mở lại. Mỗi lần chuyển trạng thái đều được ghi nhật ký. Quy trình này thay cho chức năng khóa, mở khóa lớp ở phiên bản trước.
+Bảng điểm của mỗi lớp lần lượt đi qua bốn trạng thái: Đang nhập, Chờ duyệt, Đã duyệt và Đã công bố. Giảng viên gửi duyệt, Trưởng khoa duyệt hoặc trả lại. Phòng Đào tạo công bố bảng điểm đã duyệt, cũng có thể trả lại bảng điểm đã duyệt cho giảng viên, hoặc mở lại bảng điểm đã công bố. Mỗi lần chuyển trạng thái đều được ghi nhật ký. Quy trình này thay cho chức năng khóa, mở khóa lớp ở phiên bản trước.
 
 **a) Gửi bảng điểm cho Trưởng khoa duyệt.** Giảng viên mở bảng điểm lớp mình dạy, nhấn Gửi duyệt và xác nhận. Bộ điều khiển lấy điểm của lớp và kiểm tra đã đủ điểm chưa; còn sinh viên thiếu điểm thì hệ thống báo lại kèm danh sách các sinh viên đó. Sinh viên bị cấm thi do vắng quá số buổi quy định được tự động ghi điểm thi 0. Gửi được thì bảng điểm chuyển sang Chờ duyệt, từ lúc này giảng viên không sửa điểm được nữa.
 
@@ -2045,13 +2045,13 @@ Bảng điểm của mỗi lớp lần lượt đi qua bốn trạng thái: Đan
 
 Quy trình phúc khảo có ba bước: sinh viên gửi đơn, Phòng Đào tạo tiếp nhận (chuyển cho giảng viên hoặc từ chối), sau đó giảng viên dạy lớp chấm lại.
 
-**a) Gửi đơn phúc khảo.** Sinh viên chọn học phần đã có điểm công bố và nhập lý do. Hệ thống chỉ nhận đơn khi còn trong hạn phúc khảo, sinh viên không bị cấm thi và chưa có đơn đang xử lý cho học phần đó (đơn đã bị từ chối thì được gửi lại). Đơn mới có trạng thái Chờ tiếp nhận.
+**a) Gửi đơn phúc khảo.** Sinh viên chọn học phần đã có điểm công bố và nhập lý do. Hệ thống chỉ nhận đơn khi còn trong hạn phúc khảo, sinh viên không bị cấm thi và chưa có đơn nào cho học phần đó, trừ đơn đã bị từ chối. Đơn mới có trạng thái Chờ tiếp nhận.
 
 ![Biểu đồ trình tự – Gửi đơn phúc khảo](BieuDoTrinhTu/anh_rut_gon/29-gui-don-phuc-khao.png)
 
 <p align="center"><i>Hình 3.35. Biểu đồ trình tự “Gửi đơn phúc khảo”</i></p>
 
-**b) Tiếp nhận đơn phúc khảo (chuyển giảng viên / từ chối).** Cán bộ Phòng Đào tạo xem các đơn đang chờ. Chọn Chuyển GV thì đơn được chuyển tới giảng viên dạy lớp. Chọn Từ chối thì cán bộ phải ghi lý do để sinh viên biết.
+**b) Tiếp nhận đơn phúc khảo (chuyển giảng viên / từ chối).** Cán bộ Phòng Đào tạo xem các đơn đang chờ. Chọn Chuyển GV thì đơn được chuyển tới giảng viên dạy lớp. Chọn Từ chối thì cán bộ phải ghi lý do để sinh viên biết. Đơn đã chuyển cho giảng viên mà chưa chấm vẫn có thể bị từ chối.
 
 ![Biểu đồ trình tự – Tiếp nhận đơn phúc khảo (chuyển giảng viên / từ chối)](BieuDoTrinhTu/anh_rut_gon/30-tiep-nhan-don-phuc-khao.png)
 
@@ -2081,7 +2081,7 @@ Kết quả học tập chỉ tính các bảng điểm đã công bố.
 
 ### 3.2.11. Chức năng “Báo cáo sinh viên không đạt, bị cấm thi”
 
-Tác nhân là Cán bộ Phòng Đào tạo, Lãnh đạo trường hoặc Giảng viên. Người dùng chọn bộ lọc (năm học, học kỳ, khoa, môn, lớp). Trước khi lấy dữ liệu, hệ thống xác định phạm vi được xem: Phòng Đào tạo và Lãnh đạo xem toàn trường, giảng viên chỉ xem lớp mình dạy, các lớp thuộc khoa mình làm Trưởng khoa và sinh viên lớp mình cố vấn. Sau đó hệ thống đánh giá từng lượt học và giữ lại sinh viên không đạt (điểm tổng kết dưới 4,0) hoặc bị cấm thi. Danh sách này có thể xuất ra tệp Excel.
+Tác nhân là Cán bộ Phòng Đào tạo, Lãnh đạo trường hoặc Giảng viên. Người dùng chọn bộ lọc (năm học, học kỳ, khoa, môn, lớp, phạm vi bảng điểm). Trước khi lấy dữ liệu, hệ thống xác định phạm vi được xem: Phòng Đào tạo và Lãnh đạo xem toàn trường, giảng viên chỉ xem lớp mình dạy, các lớp thuộc khoa mình làm Trưởng khoa và sinh viên lớp mình cố vấn. Sau đó hệ thống đánh giá từng lượt học và giữ lại sinh viên không đạt (điểm tổng kết dưới 4,0) hoặc bị cấm thi. Danh sách này có thể xuất ra tệp Excel.
 
 ![Biểu đồ trình tự – Xem danh sách sinh viên không đạt / bị cấm thi](BieuDoTrinhTu/anh_rut_gon/34-ds-sv-khong-dat-cam-thi.png)
 
@@ -2154,7 +2154,7 @@ Dưới đây là các thành phần chi tiết trong mỗi bảng:
 | **MaLop** | VARCHAR(20) | Y | Khóa chính. Mã lớp hành chính. |
 | TenLop | NVARCHAR(100) | Y | Tên lớp. |
 | MaKhoa | VARCHAR(20) | N | Khóa ngoại tham chiếu bảng Khoa. |
-| KhoaHoc | NVARCHAR(20) | N | Khóa học của lớp (VD: K19). |
+| KhoaHoc | NVARCHAR(20) | N | Khóa học của lớp (VD: K19 (2024-2028)). |
 | NganhHoc | NVARCHAR(100) | N | Ngành học của lớp. |
 | MaGVCoVan | VARCHAR(50) | N | Khóa ngoại tham chiếu bảng GiangVien. Giảng viên cố vấn học tập của lớp. |
 
@@ -2168,7 +2168,7 @@ Dưới đây là các thành phần chi tiết trong mỗi bảng:
 | NgaySinh | DATE | N | Ngày tháng năm sinh. |
 | SoDT | NVARCHAR(15) | N | Số điện thoại liên hệ. |
 | Email | NVARCHAR(100) | N | Địa chỉ thư điện tử của sinh viên. |
-| KhoaNhapHoc | NVARCHAR(20) | N | Khóa nhập học của sinh viên (VD: K19). |
+| KhoaNhapHoc | NVARCHAR(20) | N | Khóa nhập học của sinh viên (VD: K19 (2024-2028)). |
 | NganhHoc | NVARCHAR(100) | N | Ngành học của sinh viên. |
 | TrangThaiHocTap | NVARCHAR(50) | N | Trạng thái (Đang học, Bảo lưu, Đình chỉ, Đã tốt nghiệp). |
 | AnhDaiDien | NVARCHAR(MAX) | N | Đường dẫn lưu ảnh đại diện. |
@@ -2204,7 +2204,7 @@ Dưới đây là các thành phần chi tiết trong mỗi bảng:
 | SoBuoiHoc | INT | N | Tổng số buổi học, dùng để xét cấm thi. |
 | NgayGui | DATETIME | N | Ngày giảng viên gửi bảng điểm đi duyệt. |
 | NgayDuyet | DATETIME | N | Ngày Trưởng khoa duyệt bảng điểm. |
-| NguoiDuyet | NVARCHAR(50) | N | Tên đăng nhập của người duyệt. |
+| NguoiDuyet | NVARCHAR(50) | N | Mã giảng viên của Trưởng khoa đã duyệt. |
 | NgayCongBo | DATETIME | N | Ngày công bố bảng điểm. |
 | NguoiCongBo | NVARCHAR(50) | N | Tên đăng nhập của người công bố. |
 | LyDoTraLai | NVARCHAR(500) | N | Lý do khi bảng điểm bị trả lại hoặc mở lại. |
@@ -2248,7 +2248,7 @@ Dưới đây là các thành phần chi tiết trong mỗi bảng:
 | ThoiGian | DATETIME | Y | Thời điểm sửa điểm. |
 | NguoiSua | NVARCHAR(50) | Y | Tên đăng nhập của người sửa. |
 | NoiDung | NVARCHAR(1000) | Y | Điểm cũ và điểm mới của từng cột bị thay đổi. |
-| LyDo | NVARCHAR(200) | N | Lý do sửa (Nhập điểm, Nhập từ Excel, Cấm thi, Phúc khảo). |
+| LyDo | NVARCHAR(200) | N | Lý do sửa: nhập điểm trên web, nhập điểm từ Excel, cấm thi, phúc khảo (kèm số đơn), đổi tỷ lệ điểm của môn, đổi môn học của lớp. |
 
 <p align="center"><b>Bảng 3.11. Bảng NhatKyHeThong</b></p>
 
@@ -2321,8 +2321,9 @@ Hệ thống quản lí sinh viên SOVIA được phát triển và chạy thử
 - Nền tảng: ASP.NET MVC 5.2 kết hợp Entity Framework 6.2 theo hướng Database First.
 - Bootstrap 5.2: dựng bố cục, biểu mẫu, hộp thoại và các thông báo.
 - Font Awesome: biểu tượng cho menu và các nút thao tác.
-- DataTables: hiển thị danh sách dài, có phân trang, tìm kiếm và sắp xếp ngay trên trình duyệt.
-- EPPlus 8.5: đọc và ghi tệp Excel cho các chức năng nhập, xuất dữ liệu.
+- DataTables 1.13.5: hiển thị danh sách dài, có phân trang, tìm kiếm và sắp xếp ngay trên trình duyệt.
+- EPPlus 8.5: đọc và ghi tệp Excel cho các chức năng nhập, xuất dữ liệu (giấy phép miễn phí cho mục đích phi thương mại).
+- Chart.js: vẽ biểu đồ ở trang Tổng quan, Phổ điểm và Chi tiết bảng điểm.
 - PBKDF2 (SHA-256, mỗi tài khoản một chuỗi muối riêng): băm mật khẩu trước khi lưu vào cơ sở dữ liệu.
 
 ### 4.1.3. Cấu hình máy tính đề xuất
@@ -2362,13 +2363,13 @@ Mã nguồn được tổ chức theo mô hình MVC. Các phần xử lý dùng 
 **a) Giao diện chung và menu theo vai trò**
 
 - Trang dùng một bố cục chung gồm menu bên trái và thanh tiêu đề phía trên. Thanh tiêu đề hiện họ tên, vai trò của người đang đăng nhập và các nút Đổi mật khẩu, Đăng xuất.
-- Menu được dựng theo vai trò của người dùng. Quản trị hệ thống chỉ thấy nhóm quản trị tài khoản và nhật ký, Phòng Đào tạo thấy các chức năng quản lí dữ liệu và bảng điểm, giảng viên thấy lớp mình dạy, và thấy thêm mục Trưởng khoa hoặc Cố vấn học tập nếu được giao, sinh viên chỉ thấy cổng sinh viên, lãnh đạo chỉ thấy tổng quan và báo cáo.
+- Menu được dựng theo vai trò của người dùng. Quản trị hệ thống thấy các mục tài khoản, khoa, nhật ký hệ thống và lịch sử sửa điểm. Phòng Đào tạo thấy các chức năng quản lí dữ liệu, bảng điểm, phúc khảo và báo cáo. Giảng viên thấy lớp mình dạy, bảng điểm, phúc khảo và báo cáo của lớp mình, và thấy thêm mục Trưởng khoa hoặc Cố vấn học tập nếu được giao. Sinh viên chỉ thấy cổng sinh viên. Lãnh đạo thấy tổng quan, báo cáo, bảng điểm và lớp hành chính ở chế độ chỉ xem.
 
 **b) Kiểm soát đăng nhập và quyền truy cập**
 
 - Mỗi controller khai báo những vai trò được phép dùng. Trước khi chạy một chức năng, hệ thống kiểm tra phiên đăng nhập và vai trò. Người chưa đăng nhập được đưa về trang đăng nhập, người sai vai trò nhận trang lỗi 403.
 - Ngoài vai trò, hệ thống còn kiểm tra quyền trên từng dòng dữ liệu, ví dụ giảng viên chỉ mở được lớp mình dạy, Trưởng khoa chỉ duyệt bảng điểm của môn thuộc khoa mình, cố vấn chỉ xem được lớp mình cố vấn.
-- Tài khoản đăng nhập sai 5 lần liên tiếp bị khóa tạm 5 phút. Tài khoản mới tạo hoặc vừa được đặt lại mật khẩu phải đổi mật khẩu trước khi dùng các chức năng khác.
+- Tài khoản đăng nhập sai 5 lần liên tiếp bị khóa tạm 5 phút. Tài khoản sinh viên mới cấp, tài khoản vừa được đặt lại mật khẩu và tài khoản cán bộ được Quản trị hệ thống chọn bắt buộc đổi mật khẩu phải đổi mật khẩu trước khi dùng các chức năng khác.
 
 **c) Quản lí hồ sơ và tài khoản**
 
@@ -2384,8 +2385,8 @@ Mã nguồn được tổ chức theo mô hình MVC. Các phần xử lý dùng 
 
 **e) Quy trình bảng điểm và phúc khảo**
 
-- Bảng điểm của một lớp đi qua các trạng thái Đang nhập, Chờ duyệt, Đã duyệt và Đã công bố. Giảng viên chỉ sửa được điểm khi bảng điểm đang ở trạng thái Đang nhập.
-- Khi giảng viên gửi duyệt, sinh viên vắng quá 20% số buổi học bị cấm thi và được ghi điểm thi 0. Trưởng khoa duyệt hoặc trả lại kèm lý do, Phòng Đào tạo công bố hoặc mở lại bảng điểm khi cần sửa.
+- Bảng điểm của một lớp đi qua các trạng thái Đang nhập, Chờ duyệt, Đã duyệt và Đã công bố. Giảng viên chỉ sửa được điểm khi bảng điểm đang ở trạng thái Đang nhập. Trường hợp duy nhất được sửa sau khi công bố là chấm lại bài phúc khảo.
+- Khi giảng viên gửi duyệt, sinh viên vắng quá 20% số buổi học bị cấm thi và được ghi điểm thi 0. Trưởng khoa duyệt hoặc trả lại kèm lý do. Phòng Đào tạo công bố bảng điểm đã duyệt, trả lại nếu phát hiện sai, hoặc mở lại bảng điểm đã công bố khi cần sửa.
 - Sau khi điểm được công bố, sinh viên có 15 ngày để gửi đơn phúc khảo. Phòng Đào tạo chuyển đơn cho giảng viên chấm lại, điểm mới được cập nhật vào bảng điểm và ghi vào lịch sử sửa điểm.
 
 ## 4.2. KIỂM THỬ PHẦN MỀM
@@ -2416,7 +2417,7 @@ Chiến lược kiểm thử:
 Dữ liệu kiểm thử:
 
 - Cơ sở dữ liệu được tạo mới từ hai tệp script ở mục 4.1.5.1 trước mỗi lần chạy, nên mọi lần chạy đều bắt đầu từ cùng một bộ dữ liệu.
-- Tài khoản dùng để kiểm thử: admin, pdt, lanhdao (mật khẩu 123456), giảng viên GV01, GV02, GV03 (Trưởng khoa KHMT), GV08 (Trưởng khoa CNPM), sinh viên SV240001.
+- Tài khoản dùng để kiểm thử: admin, pdt, lanhdao, giảng viên GV02, GV03 (Trưởng khoa KHMT), GV08 (Trưởng khoa CNPM), GV20, tất cả có mật khẩu 123456. Giảng viên GV01 (cố vấn lớp KTPM19) có mật khẩu mẫu là 1. Sinh viên SV240001 và SV240102 có mật khẩu ban đầu là mã sinh viên.
 
 Tài nguyên:
 

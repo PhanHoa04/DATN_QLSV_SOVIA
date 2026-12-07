@@ -329,10 +329,10 @@ Chi tiết dữ liệu minh họa nằm trong [HUONG_DAN_DEMO_SOVIA.md](HUONG_DA
 
 **Tài liệu**
 - Biểu đồ tuần tự (`BieuDoTrinhTu/BieuDoTrinhTu_SOVIA.drawio`) có 41 trang theo bản tác nhân. Không còn bước kiểm tra quyền nào vẽ thành lời gọi về chính controller. Trang 35–41 bổ sung: đổi mật khẩu bắt buộc, lịch học của sinh viên, phổ điểm của Lãnh đạo, các chức năng của Admin, lớp hành chính.
-- Mục 3.2 của `DO_AN_Bao_Cao.md` mới mô tả 34 biểu đồ: còn thiếu hình cho trang 35–41 và lời văn của các trang vừa sửa.
-- `DO_AN_Bao_Cao.md` đã cập nhật Chương 2 và mục 3.2. Còn theo mô hình 2 tác nhân cũ: Bảng 1.1 và mục 1.1.3, đoạn SHA-256 ở mục 1.2.4, bảng thiết kế dữ liệu mục 3.3, Chương 4 (kiểm thử), Kết luận.
-- `ĐỒ ÁN Báo Cáo.docx` chưa cập nhật nội dung tác nhân.
-- Phần B của bản review (các lỗi trong báo cáo) chưa xử lý hết.
+- Mục 3.2 của báo cáo vẫn chỉ có 34 biểu đồ trình tự, chưa có hình cho trang 35 đến 41 của file drawio.
+- Báo cáo (`BaoCao/DO_AN_Bao_Cao.md`) đã cập nhật theo mô hình 6 tác nhân ở mọi chương: Mở đầu, Chương 1 đến 4 và Kết luận. Chương 4 giữ 60 test case quan trọng nhất, tất cả đều đạt khi chạy lại trên bản hiện tại.
+- Bản Word `BaoCao/ĐỒ ÁN Báo Cáo - cập nhật.docx` (134 trang) được sinh lại từ md bằng `BaoCao/BieuDoTrinhTu/cap_nhat_word.py`. File Word gốc giữ nguyên.
+- Ngày 08/12/2026 đã review lại toàn bộ bản Word, kết quả ở `BaoCao/REVIEW_BAO_CAO_WORD.md`. Mục 1 (các chỗ viết sai so với mã nguồn) đã sửa, trừ hình minh họa ở mục 3.4. Mục 2 đến 5 (Chương 4, chỗ không nhất quán, chính tả, bố cục trang) chưa sửa.
 
 **Dữ liệu mẫu (chưa commit)**
 - `QuanLiSinhVien_SOVIA.sql` và `DU_LIEU_MAU_SOVIA.md` đã được sinh lại ở một phiên làm việc khác, sau 2 commit trên. Bản mới có 218 lớp học phần (năm học 2023-2024 → 2026-2027) và đổi số tín chỉ / tỷ lệ điểm của một số môn. Bốn mã `LHP_2627_K1_001..004` được để trống cho script v2. Cấu trúc bảng không đổi, và kịch bản demo đã chạy lại trên bản này. Chi tiết ở `DU_LIEU_MAU_SOVIA.md`.
